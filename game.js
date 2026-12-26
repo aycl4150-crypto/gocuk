@@ -71,7 +71,7 @@ focusArea.onpointercancel=focusArea.onlostpointercapture=focusArea.onpointerup=(
 const reader=$('letter'),rig=$('mailRig');
 const notes=[
  ['Alperen, oğlum,','Eski çınarın eve bakan yüzüne bak.','Yedek anahtarı kuş evinin altındaki','küçük bölmeye koydum.','Annen'],
- ['Alperen,','O gün kardeşini yanlış yerde aradık.','Bu yol Kuru Dere’ye çıkıyor. Salih’in','o sabah vadide ne gördüğünü sor.','Deden, Tamer']
+ ['Alperen,','O gün kardeşini yanlış yerde aradık.','Üst sayfayı aldılar. Kalemi yan tut,','masamdaki kâğıtta izi kalmıştır.','Deden, Tamer']
 ];
 const stationery=[],frames=[];
 let currentLetter=0,reading=false,startedReading=0;
@@ -130,7 +130,7 @@ function openMail(id){
 function closeMail(){
  if(!reading)return;
  if(!reader.classList.contains('ready')){frames.forEach(a=>a.finish());reader.classList.add('ready');if(currentLetter)done=true;return}
- if(currentLetter===0)mailRead=true;else if(!chapter)recordStage(1);
+ if(currentLetter===0){mailRead=true;if(!fate.home25||fate.home25<2)remember('home25',2)}else if(!chapter)recordStage(1);
  reading=false;reader.hidden=true;frames.splice(0).forEach(a=>a.cancel());(currentLetter?chestLetter:mail).visible=true;rig.style.scale='';begin()
 }
 $('putAway').onclick=closeMail;
@@ -168,7 +168,7 @@ const opening=[
  ['Çınar','Ne yazmış?'],
  ['Alperen','“O gün kardeşini yanlış yerde aradık.”'],
  ['Çınar','Bunca yıl sonra… Peki, Kuru Dere’yle ne ilgisi var?'],
- ['Alperen','Salih amca o sabah orada bir şey görmüş. Dedem ona sormamı istemiş.'],
+ ['Alperen','Salih amca sürüyü üst yolda bırakmış. Aşağıda ne gördüğünü öğrenmem lazım.'],
  ['Çınar','Sen o sabahı hiç hatırlıyor musun?'],
  ['Alperen','Bazen bir ses geliyor aklıma. Tam duyacak gibi oluyorum… kesiliyor.'],
  ['Çınar','Bak, aşağıda bir sürü var. Şuraya çekeyim.']
@@ -179,6 +179,10 @@ function roll(intro){
  $('cinema').hidden=false;$('subtitleLine').textContent='';$('speaker').textContent='';
  $('place').textContent=intro?'AKÇEÖREN   /   EKİM 2006':'KURU DERE YOLU';
  passenger.visible=true;torch.intensity=0;
+ if(intro){
+ film.lines[0]=['Çınar','Alperen… Uyandın mı? Akçeören’e geldik. Şu soldaki ev mi?'];
+ film.lines.push(['Alperen',summer25.help===false?'Köprüde beklerim demiştim. O da tutturdu, bağcığımı sen bağla diye.':'Şu salıncak hâlâ duruyor. Annem söktürdü sanıyordum.'],['Çınar','Annen zarfı posta kutusuna bırakmıştı, değil mi? Ben buradayım.']);
+ }else if(fate.show25==='show')film.lines[0]=['Çınar','Dedenin notu dedin ya… Eksik satırı nasıl buldun?'];
  if(!intro){renderer.shadowMap.needsUpdate=true;village.visible=ravine.visible=floor.visible=grass.visible=rangeObj.visible=false;highway.visible=true;scene.fog.density=.026}
  try{
  let audio=new (window.AudioContext||window.webkitAudioContext)(),osc=audio.createOscillator(),gain=audio.createGain(),filter=audio.createBiquadFilter();
@@ -190,7 +194,7 @@ function arrive(){
  if(!film)return;driver.userData.glance=0;
  let there=!film.intro;film=null;$('choices').replaceChildren();$('cinema').hidden=true;motor?.audio.close();motor=null;
  park(there);user.set(there?.24:.89,0,there?15.25:9.55);yaw=there?PI:0;pitch=0;walk=fall=0;
- if(there)recordStage(5);
+ if(there)recordStage(5);else remember('home25',1);
  begin();if(there)toast('Kuru Dere  ·  Salih’i bul.')
 }
 $('skip').onclick=arrive;
@@ -218,7 +222,10 @@ function movie(dt){
  cam.position.set(-1.8,1.85,6.2);cam.lookAt(1.18,1.18,sedan.position.z+2.25)
  }else if(f.intro){
  f.elapsed=(f.elapsed||0)+dt;let a=max(0,1-f.elapsed/4.5);speed=1.65*a;sedan.position.set(2.68,-.025,10-3.7*a*a);
- cam.position.set(6.9-min(f.elapsed,10)*.19,1.41+min(f.elapsed,10)*.05,14.6);cam.lookAt(2,1.04,sedan.position.z-.63)
+ if(k===0){cam.position.set(6.9-min(f.elapsed,9)*.19,1.41+min(f.elapsed,9)*.05,14.6);cam.lookAt(2,1.04,sedan.position.z-.63)}
+ else if(k===3){cam.position.set(-.97-.24*(t-9.9),1.16,3.61);cam.lookAt(-2.51,1.02,1.1)}
+ else if(k===4){cam.position.set(1.52+.11*(t-13.2),1.25,6.12);cam.lookAt(2.5,1.03,4.54)}
+ else{cam.position.set(5.4,1.43,11.64-.17*(t-3.3));cam.lookAt(2.62,1.06,10)}
  }else{
  speed=6.12;f.distance=(f.distance||0)+speed*dt;let s=f.distance;
  sedan.position.set(bend(s),.006*sin(t*17),-s);sedan.rotation.y=-Math.atan((bend(s+1)-bend(s-1))*.5);
@@ -241,11 +248,19 @@ function recordStage(n){
 }
 function resumeStory(){readFate();
  let n=0;try{n=Number(localStorage.getItem(saveKey))}catch{}
+ if(!n&&fate.home25){
+ started=true;park(false);user.set(.89,0,9.55);yaw=0;
+ mailRead=fate.home25>=2;hasKey=hatchOpen=fate.home25>=3;
+ if(hasKey){hatchAngle=1.8;hatch.rotation.y=-1.8;spare.visible=false}
+ if(fate.home25>=4){opened=true;doorAngle=hinge.rotation.y=PI/2;user.set(2,0,-4.9)}
+ $('reset').hidden=false;return
+ }
  if(![1,2,3,4,5,6,7,8,9,10].includes(n))return;
  chapter=n;mailRead=hasKey=opened=unlocked=done=hatchOpen=true;
  hatchAngle=1.8;hatch.rotation.y=-1.8;spare.visible=false;doorAngle=hinge.rotation.y=PI/2;
  slide=.136;bolt.position.x=-slide;lidAngle=1.48;lid.rotation.x=-lidAngle;
- if(n>=6){switchZone(n<9?1:2);if(n===10)user.set(0,0,-4.45)}
+ if(n===1&&!fate.witness25){user.set(2,0,-6);yaw=0;pitch=-.15}
+ else if(n>=6){switchZone(n<9?1:2);if(n===10)user.set(0,0,-4.45)}
  else{park(n!==1);user.set(0,0,n===1?6:14);yaw=PI;}renderer.shadowMap.needsUpdate=true;
  $('reset').hidden=false
 }
@@ -310,6 +325,102 @@ function valleyScan(item){
  }
 }
 
+// İlk İz • The torn sheet
+let summer25={};
+try{summer25=JSON.parse(localStorage.getItem('gocuk-summer-1'))?.choice||{}}catch{}
+const found25=()=>!!fate.witness25;
+const goal25=()=>!fate.rub25?'Saatin altındaki masayı incele.':!fate.book25?'Kitaplıkta kâğıttaki kaydı bul.':!found25()?'Kayıtları karşılaştır.':'Çınar’a dön. Kuru Dere’ye gidin.';
+function swing25(){
+ dialogueShot(-1.07,1.36,3.25,-2.56,.92,1.1);
+ const memory=summer25.help===false?'“Seni köprüde beklerim” demiştim. Yine de inip bağladım bağcığını.':summer25.help?'O gün bağcığını iki kere düğümledim. Onu hatırlıyorum. Sonrası niye yok?':'Her seferinde bir kere daha itmemi isterdi. O gün beni o salladı.';
+ sequence([['Alperen',memory]],()=>decide('Alperen','Çınar arabadan bana bakıyor.','swing25',[
+ ['El salla.','wave',()=>{carView();sequence([['Çınar','Buradayım abi. Acele etme.']],endTalk)}],
+ ['Biraz daha kal.','stay',()=>sequence([['Alperen','Şu tahtayı değiştirmişler. İp hâlâ aynı yerden gıcırdıyor.']],endTalk)]
+ ]))
+}
+function wait25(){
+ carView();
+ if(!done)return carTalk();
+ if(!found25())return sequence([['Çınar','Bir şey buldun mu?'],['Alperen',fate.rub25?'Bir kayıt numarası. Dedemin defterlerine bakacağım.':'Dedem masasında bir iz kaldığını yazmış.']],endTalk);
+ const leave=()=>{dialogue=false;$('lines').hidden=true;roll(false)};
+ decide('Çınar',fate.swing25==='wave'?'Salıncağın orada el salladığında dönmek istiyorsun sandım. Ne buldun?':'İyi misin? Elindeki ne?','show25',[
+ ['Kaydı göster.', 'show',()=>sequence([['Alperen','Dedem, Salih’in anlattıklarını iki defa yazmış. Baksana, birinde koca bir satır eksik.'],['Çınar','O zaman bir de ondan dinleyelim. Kuru Dere’ye giden yolu biliyorum.']],leave)],
+ ['Kâğıdı cebine koy.', 'pocket',()=>sequence([['Alperen','Önce birine bir şey sormam lazım. Kuru Dere’ye gidelim mi?'],['Çınar','Olur. Yolda anlatırsın.']],leave)],
+ ['Eve geri dön.', 'later',endTalk]
+ ])
+}
+const sheet25=document.createElement('section');
+sheet25.id='sheet25';sheet25.hidden=true;
+sheet25.innerHTML='<div><small>TAMER ÖZTÜRK  ·  ÇALIŞMA MASASI</small><canvas width="900" height="336" aria-label="Kurşun kalemle yazının üzerinden geç"></canvas><p></p><aside><button>Geri</button><button>Kalemi sür</button></aside></div>';
+document.body.append(sheet25);
+const paper25=sheet25.querySelector('canvas'),ink25=paper25.getContext('2d'),buttons25=sheet25.querySelectorAll('button');
+let strokes25=new Set(),drag25=null,pass25=0;
+function mark25(x,y){
+ const i=Math.floor(x/15),j=Math.floor(y/12);
+ if(i<0||i>=60||j<0||j>=28||strokes25.has(j*60+i))return;
+ strokes25.add(j*60+i);
+ ink25.save();ink25.beginPath();ink25.rect(i*15,j*12,15,12);ink25.clip();
+ ink25.fillStyle='#4a40384a';ink25.fillRect(0,0,900,336);
+ for(let n=0;n<74;n++){ink25.fillStyle='rgba(39,28,18,'+Math.random()*.21+')';ink25.fillRect(i*15+Math.random()*20-5,j*12+Math.random()*12,Math.random()*6+1,1)}
+ ink25.fillStyle='#302822';ink25.font='italic 52px Georgia';
+ ink25.fillText('17 Ağustos 1989     /     4. defter',86,99);
+ ink25.fillText('S.   —   sürü dönerken',86,190);
+ ink25.fillText('Alt geçit   ·   Asıl ifade',86,278);ink25.restore()
+}
+function rubbing25(x,y,r=64){
+ for(let u=x-r;u<=x+r;u+=10)for(let v=y-r;v<=y+r;v+=9)if((u-x)**2+(v-y)**2<r*r)mark25(u,v);
+ const pct=Math.min(100,Math.floor(strokes25.size/10));
+ if(pct>=100&&!fate.rub25){
+  remember('rub25',true);for(let i=0;i<1680;i++)mark25((i%60)*15,Math.floor(i/60)*12)
+ }
+ sheet25.querySelector('p').textContent=fate.rub25?'“S.” kim? Dördüncü defter kitaplıkta olmalı.':'Kalemi kâğıdın üzerinde gezdir.   %'+pct;
+ buttons25[1].textContent=fate.rub25?'Notu al':'Kalemi sür'
+}
+function pencil25(e){
+ const b=paper25.getBoundingClientRect(),x=(e.clientX-b.left)*900/b.width,y=(e.clientY-b.top)*336/b.height;
+ if(drag25){
+ const n=Math.ceil(Math.hypot(x-drag25.x,y-drag25.y)/47);
+ for(let i=1;i<n&&!fate.rub25;i++)rubbing25(drag25.x+(x-drag25.x)*i/n,drag25.y+(y-drag25.y)*i/n)
+ }
+ if(!fate.rub25)rubbing25(x,y);drag25={x,y}
+}
+paper25.onpointerdown=e=>{paper25.setPointerCapture(e.pointerId);pencil25(e)};
+paper25.onpointermove=e=>{if(paper25.hasPointerCapture(e.pointerId))pencil25(e)};
+paper25.onlostpointercapture=()=>drag25=null;
+buttons25[0].onclick=()=>{sheet25.hidden=true;endTalk()};
+buttons25[1].onclick=()=>{
+ if(fate.rub25)return buttons25[0].click();
+ const y=36+pass25++%5*66;
+ for(let x=22;x<920&&!fate.rub25;x+=42)rubbing25(x,y,43)
+};
+function desk25(){
+ dialogueShot(-.21,1.44,-7.48,-.4,1,-8);
+ sheet25.hidden=false;pass25=0;strokes25.clear();
+ ink25.fillStyle='#e2d0ae';ink25.fillRect(0,0,900,336);
+ for(let j=0;j<336;j+=42){ink25.fillStyle='#856e5540';ink25.fillRect(0,j,900,2)}
+ for(let j=0;j<8600;j++){ink25.fillStyle='#74533817';ink25.fillRect(Math.random()*900,Math.random()*336,2,1)}
+ if(fate.rub25)for(let i=0;i<1680;i++)mark25((i%60)*15,Math.floor(i/60)*12);
+ rubbing25(-100,-100,1)
+}
+function records25(){
+ dialogueShot(4.73,1.51,-6.99,4.88,1.43,-8.25);
+ if(!fate.rub25)return sequence([['Alperen','Dört kırmızı defter. Hangisine bakacağımı bilmeden sabahı ederim.']],endTalk);
+ const compare=()=>say('Alperen','Arama tutanağında “Sürüyle üst yoldan döndü” yazıyor. Dedemse “Sürüyü yukarı bıraktım. Ben aşağı indim” diye not almış. Neyi atlamışlar?',[
+ ['Sürünün sayısını.',()=>hint('İki kayıtta da hayvan sayısı yok. Sürüyle çoban aynı yerde mi?')],
+ ['Çobanın indiği yeri.',()=>{remember('witness25',true);sequence([['Alperen','Sayfanın arkasına bir isim yazmış. Salih. Kuru Dere, alt geçit.'],['Alperen','Üst yolu aramışlar. Peki Salih aşağıda ne gördü?']],endTalk)}],
+ ['Dönüş saatini.',()=>hint('Saatten söz etmiyor. Dedem “ben” kelimesinin altını iki kere çizmiş.')],
+ ['Şimdilik bırak.',endTalk]
+ ]);
+ function hint(s){say('Alperen',s,[['Tekrar karşılaştır.',compare],['Geri',endTalk]])}
+ if(found25())return sequence([['Alperen','Salih. Kuru Dere, alt geçit. Çınar’a yolu sormalıyım.']],endTalk);
+ if(fate.book25)return compare();
+ function shelf(){say('Alperen','Kırmızı defterlerin sırtında sadece numaralar var.',[1,2,3,4].map((n,i)=>[n+'. defter',()=>{
+ if(n===4){remember('book25',true);compare()}
+ else say('Alperen',['Bağ bozumu hesapları. Bu sayfalar 1987’den.','Dedemin marangozluk işleri. Sandığı bile çizmiş.','Arama ekiplerinin listesi. Burada tanık ifadeleri yok.'][i],[['Kitaplığa dön.',shelf],['Geri',endTalk]])
+ }]).concat([['Geri',endTalk]]))}
+ shelf()
+}
+
 function scan(){
  let items=[],indoor=user.z<-3&&user.z>-9&&user.x>-2.5&&user.x<6.5;
  function item(x,z,r,label,action){let d=Math.hypot(user.x-x,user.z-z);if(d<r)items.push({d,label,action})}
@@ -318,14 +429,19 @@ function scan(){
  if(chapter===3)item(1.9,12,3.45,'Kantara git',()=>travel(1));
  if(chapter!==3)item(1.9,12,3.45,chapter===4?'Fotoğrafı göster':'Çınar’la konuş',carTalk)
  }else{
- item(2.68,10,3.17,done?'Arabaya bin':'Çınar’la konuş',done?()=>roll(false):carTalk);
+ item(2.68,10,3.17,done&&found25()?'Çınar’a dön':'Çınar’la konuş',wait25);
+ if(!indoor)item(-2.48,1.1,1.57,'Salıncağa bak',swing25);
+ if(done&&indoor){
+ item(-.4,-7.82,1.85,fate.rub25?'İzi tekrar oku':'Kâğıdı incele',desk25);
+ item(4.9,-7.92,1.87,'Kırmızı defterlere bak',records25)
+ }
  if(!indoor){
  if(user.z>4.35)item(2.5,4.52,1.9,mailRead?'Mektubu tekrar oku':'Zarfı aç',()=>openMail(0));
  if(mailRead&&!hasKey&&user.z<-.53){
   if(!hatchOpen)item(-4.8,-.38,1.48,'Gizli bölmeyi aç',()=>{hatchOpen=true});
-  else if(hatchAngle>1.38)item(-4.8,-.38,1.48,'Anahtarı al',()=>{hasKey=true;spare.visible=false;renderer.shadowMap.needsUpdate=true;toast('Yedek anahtar alındı.')});
+  else if(hatchAngle>1.38)item(-4.8,-.38,1.48,'Anahtarı al',()=>{hasKey=true;remember('home25',3);spare.visible=false;renderer.shadowMap.needsUpdate=true;toast('Yedek anahtar alındı.')});
  }
- if(!opened)item(2,-2.8,1.95,hasKey?'Kapıyı aç':'Kapıyı dene',()=>{if(hasKey)opened=true;else toast(mailRead?'Annem anahtarın yerini mektuba yazmıştı.':'Kilitli. Annem posta kutusuna bir şey bırakacaktı.')})
+ if(!opened)item(2,-2.8,1.95,hasKey?'Kapıyı aç':'Kapıyı dene',()=>{if(hasKey){opened=true;remember('home25',4)}else toast(mailRead?'Annem anahtarın yerini mektuba yazmıştı.':'Kilitli. Annem posta kutusuna bir şey bırakacaktı.')})
  }else{
  
  if(!unlocked||lidAngle>1.2)item(2,-7.52,1.95,!unlocked?'Sandığa yaklaş':done?'Mektubu tekrar oku':'Zarfı al',!unlocked?inspect:()=>openMail(1));
@@ -333,7 +449,7 @@ function scan(){
  }
  near=items.sort((a,b)=>a.d-b.d)[0];$('use').hidden=!near;if(near)$('use').textContent=(mobile?'':'E  ·  ')+near.label;
  let tag=document.querySelector('#task small'),name=zone===1?'ESKİ KANTAR':zone===2?'BATI GALERİSİ':valley?'KURU DERE':'İLK İZ';if(tag.textContent!==name)tag.textContent=name;
- let g=done?(chapter===3?'Arabaya dön, kantara git.':chapter===4?'Arabaya dön, fotoğrafı Çınar’a göster.':chapter===2?'Örülü kemerdeki izi fotoğrafla.':valley?'Salih’le konuş.':'Çınar dışarıda bekliyor. Arabaya bin.'):unlocked?'Sandıkta bir zarf var.':opened?'Dedenin sandığını aç.':hasKey?'Dedenin evine gir.':mailRead?'Annenin tarif ettiği yeri bul.':'Dedenin evine gir.';
+ let g=done?(chapter===3?'Arabaya dön, kantara git.':chapter===4?'Arabaya dön, fotoğrafı Çınar’a göster.':chapter===2?'Örülü kemerdeki izi fotoğrafla.':valley?'Salih’le konuş.':goal25()):unlocked?'Sandıkta bir zarf var.':opened?'Dedenin sandığını aç.':hasKey?'Dedenin evine gir.':mailRead?'Çınarın eve bakan yüzünü incele.':'Bahçe kapısındaki posta kutusuna bak.';
  if(zone)g=({6:'Sol raftaki kamyon fişlerini araştır.',7:'Sağdaki sevk defterini incele.',8:'Çınar’la konuş.',9:'Batı tabelalı kirişi incele.',10:'Rayların sonundaki kutuyu bul.'})[chapter];
  if($('goal').textContent!==g)$('goal').textContent=g
 }
@@ -342,7 +458,7 @@ $('use').onclick=interact;
 function jump(){if(playing&&user.y<=0)fall=4.25}
 function flash(){lit=!lit;$('flash').classList.toggle('active',lit)}
 $('jump').onpointerdown=jump;$('flash').onclick=flash;
-onkeydown=e=>{if(e.repeat)return;if(film){if(e.code==='Escape')arrive();else $('choices').children[Number(e.key)-1]?.click();return}if(!$('ending').hidden)return;if(dialogue){if(e.code==='Escape'&&!ending&&chapter<9){$('evidence').hidden=true;endTalk()}else if(e.code==='KeyE')$('answers').firstChild?.click();else $('answers').children[Number(e.key)-1]?.click();return}if(reading){if(['Escape','KeyE','Enter'].includes(e.code))closeMail();return}if(!playing){if(['Escape','KeyE'].includes(e.code))leave();return}keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyF')flash();if(e.code==='Space'){e.preventDefault();jump()}if(e.code==='Escape')pause()};
+onkeydown=e=>{if(e.repeat)return;if(!sheet25.hidden){if(e.code==='Escape')buttons25[0].click();if(['KeyE','Enter','Space'].includes(e.code)){e.preventDefault();buttons25[1].click()}return}if(film){if(e.code==='Escape')arrive();else $('choices').children[Number(e.key)-1]?.click();return}if(!$('ending').hidden)return;if(dialogue){if(e.code==='Escape'&&!ending&&chapter<9){$('evidence').hidden=true;endTalk()}else if(e.code==='KeyE')$('answers').firstChild?.click();else $('answers').children[Number(e.key)-1]?.click();return}if(reading){if(['Escape','KeyE','Enter'].includes(e.code))closeMail();return}if(!playing){if(['Escape','KeyE'].includes(e.code))leave();return}keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyF')flash();if(e.code==='Space'){e.preventDefault();jump()}if(e.code==='Escape')pause()};
 onkeyup=e=>keys[e.code]=false;onblur=pause;document.onpointerlockchange=()=>{if(!document.pointerLockElement&&playing)pause()};
 function look(dx,dy,touch=false){let scale=sens*(touch?clamp(3.45/min(innerWidth,innerHeight),.0055,.011):.0025);yaw-=dx*scale;pitch=clamp(pitch-dy*scale*.86,-1.38,1.38)}
 document.onmousemove=e=>{if(playing&&document.pointerLockElement&&Math.hypot(e.movementX,e.movementY)<240)look(e.movementX,e.movementY)};
@@ -430,7 +546,7 @@ function roadOptions(f,k){
  for(let [label,key,reply,follow] of items){
  let b=document.createElement('button');b.textContent=label;
  b.onclick=()=>{if(film!==f||f.idx!==k)return;
- remember(f.intro?'arrival':k===0?'road':'reply',key);box.replaceChildren();
+ remember(f.intro?'arrival':k===0?'road':k===2?'reply':'sound',key);box.replaceChildren();
  f.lines[k+1]=['Alperen',reply];if(follow)f.lines[k+2]=['Çınar',follow];
  f.wait=0;f.t=(k+1)*(f.intro?3.3:4.3)-.01
  };box.append(b)}
@@ -440,6 +556,7 @@ function roadOptions(f,k){
  ['Yanımda kalır mısın?','stay','Gitme olur mu? Bu eve yıllardır girmedim.','Nereye gideceğim oğlum? Arabadayım, seslen yeter.']
  ]);
  if(f.intro)return;
+ if(k===0&&fate.show25==='show')return options([['Kâğıdı anlat','open','Masada kalan kâğıda kurşun kalem sürdüm. Alttan defter numarası çıktı.','Mektupta başka ne yazıyordu?'],['Şüphemi anlat','hope','Biri bilerek eksik yazdıysa?','Deden mektupta bundan söz etmiş mi?']]);
  if(k===0)options([
  ['Mektubu anlat','open','Dedem bana bir mektup bırakmış. Sandığın içinde.','Ne yazmış?'],
  ['Ya Yücel yaşıyorsa?','hope','Sence Yücel hâlâ yaşıyor olabilir mi?','Bunca sene sonra… İçeride ne buldun sen?'],
@@ -453,13 +570,17 @@ function roadOptions(f,k){
  ]);
  if(k===6)options([
  ['Sesi anlat','sound','Bir ses var. Sanki birisi taşla duvara vuruyor.','Yavaşlayalım. Şurada bir sürü var, sorarız.'],
- ['Ona da sor','ask','Seni de orada hatırlıyorum. Sen hiç hatırlamıyor musun?','Benim de kafam karışık. Şu çobana bir soralım.'],
+ ['Ona da sor','ask','Senin de böyle bir ses duyduğun oluyor mu?','Bazen. Ama önce şu çobanla konuşalım.'],
  ['Camdan dışarı bak','silent','…','Biraz hava alalım. Bak, şurada bir sürü var.']
  ])
 }
 function salihIntro(){
  dialogueShot(-1.76,1.53,21.86,-3.45,1.05,20);
  if(fate.salih)return salihTalk();
+ if(fate.witness25&&!fate.statement25)return decide('Salih','Tamer’in defteri o. Nereden buldun sen onu?','statement25',[
+ ['İfadeyi göster.','show',()=>sequence([['Alperen','Siz aşağı inmişsiniz. Tutanakta neden yazmıyor?'],['Salih','Ben anlattım. Kâğıda sürünün geçtiği yolu çizdiler. Benim indiğim yeri kimse sormadı.']],salihIntro)],
+ ['Önce onu dinle.','listen',()=>sequence([['Alperen','Dedemden kaldı. O sabah sürüyü nereye götürmüştün?'],['Salih','Hayvanları tepede bıraktım. Ses aşağıdan geliyordu.']],salihIntro)]
+ ]);
  decide('Salih','Tamer’in torunusun sen. Yokuşun başında tanıdım. Yine o sabahı mı soracaksın?','salih',[
  ['Seni dinlemeye geldim.','listen',()=>sequence([['Salih','Deden de önce sessizce otururdu yanıma. Bak oğlum, o kamyonun sol farı yanmıyordu. Arkasında da mavi bir branda vardı.'],['Alperen','Mavi branda… Aklımda.']],salihTalk)],
  ['Bunca yıl niye sustun?','press',()=>sequence([['Salih','Bir de sen sorguya çekme beni. Bildiğimi o gün de anlattım. Şoförün yüzünü görmedim işte.']],salihTalk)]
@@ -654,4 +775,4 @@ $('replay').onclick=()=>location.reload();
 $('newRun').onclick=()=>$('reset').click();
 
 loads.push(GocukCast.adult());
-Promise.all(loads).then(()=>{resumeStory();render(performance.now());$('start').innerHTML=(chapter?'Devam et':'Oyuna başla')+' <b>→</b>';$('start').disabled=false;});
+Promise.all(loads).then(()=>{resumeStory();render(performance.now());$('start').innerHTML=(chapter||fate.home25?'Devam et':'İlk İz’e başla')+' <b>→</b>';$('start').disabled=false;});
