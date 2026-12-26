@@ -16,9 +16,10 @@ function resize(){
 function clearStick(){stick=null;mx=mz=0;pad.classList.remove('drag');pad.style.transform=$('nub').style.transform=''}
 function clearKeys(){for(let k in keys)keys[k]=false;clearStick();drag=null}
 onresize=resize;resize();
-function release(){playing=false;clearKeys();if(document.pointerLockElement)document.exitPointerLock();$('play').hidden=true;$('toast').hidden=true}
+let hadLock26=false;
+function release(){hadLock26=false;playing=false;clearKeys();if(document.pointerLockElement)document.exitPointerLock();$('play').hidden=true;$('toast').hidden=true}
 function pause(){if(!playing)return;release();$('menu').hidden=false;$('start').innerHTML='Devam et <b>→</b>';$('reset').hidden=false}
-function begin(){if(!started&&!chapter){started=true;$('menu').hidden=true;roll(true);return}let first=!started||!begin.hints;begin.hints=true;started=playing=true;$('menu').hidden=true;$('play').hidden=false;if(!mobile)canvas.requestPointerLock?.()?.catch(()=>{});if(first){if(mobile)toast('Sol altta yürü, sağda etrafa bak.');setTimeout(()=>$('hint').style.opacity=0,8200)}scan()}
+function begin(){if(!started&&!chapter){started=true;$('menu').hidden=true;Bridge26.open(false);return}let first=!started||!begin.hints;begin.hints=true;started=playing=true;$('menu').hidden=true;$('play').hidden=false;if(!mobile)canvas.requestPointerLock?.()?.catch(()=>{});if(first){if(mobile)toast('Sol altta yürü, sağda etrafa bak.');setTimeout(()=>$('hint').style.opacity=0,8200)}scan()}
 $('quality').onclick=()=>{level=(level+2)%3;resize()};
 $('full').hidden=!document.documentElement.requestFullscreen;
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('full').textContent='Tam ekran desteklenmiyor'}};
@@ -71,7 +72,7 @@ focusArea.onpointercancel=focusArea.onlostpointercapture=focusArea.onpointerup=(
 const reader=$('letter'),rig=$('mailRig');
 const notes=[
  ['Alperen, oğlum,','Eski çınarın eve bakan yüzüne bak.','Yedek anahtarı kuş evinin altındaki','küçük bölmeye koydum.','Annen'],
- ['Alperen,','O gün kardeşini yanlış yerde aradık.','Üst sayfayı aldılar. Kalemi yan tut,','masamdaki kâğıtta izi kalmıştır.','Deden, Tamer']
+ ['Alperen,','O gün kardeşini yanlış yerde aradık.','Salih’le yeniden konuştum. Anlattıkları','masamdaki tutanağa hiç uymuyor.','Deden, Tamer']
 ];
 const stationery=[],frames=[];
 let currentLetter=0,reading=false,startedReading=0;
@@ -95,7 +96,7 @@ function makePaper(id){
  g.save();g.translate(x,y);g.rotate(angle);g.fillStyle=ink;g.font=size+'px "'+family+'", cursive';g.fillText(str,0,0,limit);g.restore()
  }
  let msg=notes[id];line(id?'Akçeören':'Ekim 2006',1008,108,52,-.035,292);line(msg[0],123,205,id?89:68,-.014,1130);
- for(let j=0;j<3;j++)line(msg[j+1],j===0?158:119,[415,635,746][j],id?77:63,[-.012,-.009,.004][j],j===0?1140:1180);
+ for(let j=0;j<3;j++)line(msg[j+1],j===0?158:119,[415,635,746][j],id?69:63,[-.012,-.009,.004][j],j===0?1140:1180);
  line(msg[4],id?865:975,913,id?88:77,-.055,442);
  g.beginPath();g.moveTo(931,937);g.quadraticCurveTo(1219,882,1291,923);g.strokeStyle=ink;g.lineWidth=2;g.stroke();
  return 'url('+c.toDataURL('image/jpeg',.92)+')'
@@ -190,14 +191,15 @@ function roll(intro){
  osc.connect(filter).connect(gain).connect(audio.destination);osc.start();motor={audio,osc};if(intro)knock(audio)
  }catch{}
 }
-function arrive(){
+function arrive(){if(film)Bridge26.exit(!film.intro)}
+function arrived26(){
  if(!film)return;driver.userData.glance=0;
  let there=!film.intro;film=null;$('choices').replaceChildren();$('cinema').hidden=true;motor?.audio.close();motor=null;
- park(there);user.set(there?.24:.89,0,there?15.25:9.55);yaw=there?PI:0;pitch=0;walk=fall=0;
+ park(there);user.set(sedan.position.x-1.65,0,sedan.position.z+.15);yaw=0;pitch=0;walk=fall=0;
  if(there)recordStage(5);else remember('home25',1);
  begin();if(there)toast('Kuru Dere  ·  Salih’i bul.')
 }
-$('skip').onclick=arrive;
+$('skip').onclick=()=>Bridge26.active?Bridge26.skip():arrive();
 function movie(dt){
  if(document.hidden)return;
  const f=film,span=f.intro?3.3:4.3;
@@ -216,7 +218,7 @@ function movie(dt){
  let speed;
  driver.userData.glance=!f.intro&&k===4?-.28*sin((t-17.2)*.73):0;
  if(!f.intro&&k===8){
- if(!valley){park(true);passenger.visible=true}
+ if(!valley){park(true);passenger.visible=true;Bridge26.fadeIn()}
  const a=max(0,1-(t-34.4)/3.85);speed=3.1*a;
  sedan.position.z=12-5.95*a*a;
  cam.position.set(-1.8,1.85,6.2);cam.lookAt(1.18,1.18,sedan.position.z+2.25)
@@ -329,7 +331,7 @@ function valleyScan(item){
 let summer25={};
 try{summer25=JSON.parse(localStorage.getItem('gocuk-summer-1'))?.choice||{}}catch{}
 const found25=()=>!!fate.witness25;
-const goal25=()=>!fate.rub25?'Saatin altındaki masayı incele.':!fate.book25?'Kitaplıkta kâğıttaki kaydı bul.':!found25()?'Kayıtları karşılaştır.':'Çınar’a dön. Kuru Dere’ye gidin.';
+const goal25=()=>!found25()?(!fate.report26?'Masadaki arama tutanağını oku.':'Kitaplıktaki tanık defterini incele.'):'Çınar’a dön. Kuru Dere’ye gidin.';
 function swing25(){
  dialogueShot(-1.07,1.36,3.25,-2.56,.92,1.1);
  const memory=summer25.help===false?'“Seni köprüde beklerim” demiştim. Yine de inip bağladım bağcığını.':summer25.help?'O gün bağcığını iki kere düğümledim. Onu hatırlıyorum. Sonrası niye yok?':'Her seferinde bir kere daha itmemi isterdi. O gün beni o salladı.';
@@ -341,70 +343,22 @@ function swing25(){
 function wait25(){
  carView();
  if(!done)return carTalk();
- if(!found25())return sequence([['Çınar','Bir şey buldun mu?'],['Alperen',fate.rub25?'Bir kayıt numarası. Dedemin defterlerine bakacağım.':'Dedem masasında bir iz kaldığını yazmış.']],endTalk);
- const leave=()=>{dialogue=false;$('lines').hidden=true;roll(false)};
+ if(!found25())return sequence([['Çınar','Bir şey buldun mu?'],['Alperen','Dedem, Salih’in ifadesinde bir gariplik fark etmiş.']],endTalk);
+ const leave=()=>{dialogue=false;$('lines').hidden=true;Bridge26.depart(false)};
  decide('Çınar',fate.swing25==='wave'?'Salıncağın orada el salladığında dönmek istiyorsun sandım. Ne buldun?':'İyi misin? Elindeki ne?','show25',[
- ['Kaydı göster.', 'show',()=>sequence([['Alperen','Dedem, Salih’in anlattıklarını iki defa yazmış. Baksana, birinde koca bir satır eksik.'],['Çınar','O zaman bir de ondan dinleyelim. Kuru Dere’ye giden yolu biliyorum.']],leave)],
+ ['Kaydı göster.', 'show',()=>sequence([['Alperen','Bak, bu eski tutanak. Bu da dedemin defteri. Salih’in aşağı indiğini yazmamışlar.'],['Çınar','O zaman bir de ondan dinleyelim. Kuru Dere’ye giden yolu biliyorum.']],leave)],
  ['Kâğıdı cebine koy.', 'pocket',()=>sequence([['Alperen','Önce birine bir şey sormam lazım. Kuru Dere’ye gidelim mi?'],['Çınar','Olur. Yolda anlatırsın.']],leave)],
  ['Eve geri dön.', 'later',endTalk]
  ])
 }
-const sheet25=document.createElement('section');
-sheet25.id='sheet25';sheet25.hidden=true;
-sheet25.innerHTML='<div><small>TAMER ÖZTÜRK  ·  ÇALIŞMA MASASI</small><canvas width="900" height="336" aria-label="Kurşun kalemle yazının üzerinden geç"></canvas><p></p><aside><button>Geri</button><button>Kalemi sür</button></aside></div>';
-document.body.append(sheet25);
-const paper25=sheet25.querySelector('canvas'),ink25=paper25.getContext('2d'),buttons25=sheet25.querySelectorAll('button');
-let strokes25=new Set(),drag25=null,pass25=0;
-function mark25(x,y){
- const i=Math.floor(x/15),j=Math.floor(y/12);
- if(i<0||i>=60||j<0||j>=28||strokes25.has(j*60+i))return;
- strokes25.add(j*60+i);
- ink25.save();ink25.beginPath();ink25.rect(i*15,j*12,15,12);ink25.clip();
- ink25.fillStyle='#4a40384a';ink25.fillRect(0,0,900,336);
- for(let n=0;n<74;n++){ink25.fillStyle='rgba(39,28,18,'+Math.random()*.21+')';ink25.fillRect(i*15+Math.random()*20-5,j*12+Math.random()*12,Math.random()*6+1,1)}
- ink25.fillStyle='#302822';ink25.font='italic 52px Georgia';
- ink25.fillText('17 Ağustos 1989     /     4. defter',86,99);
- ink25.fillText('S.   —   sürü dönerken',86,190);
- ink25.fillText('Alt geçit   ·   Asıl ifade',86,278);ink25.restore()
-}
-function rubbing25(x,y,r=64){
- for(let u=x-r;u<=x+r;u+=10)for(let v=y-r;v<=y+r;v+=9)if((u-x)**2+(v-y)**2<r*r)mark25(u,v);
- const pct=Math.min(100,Math.floor(strokes25.size/10));
- if(pct>=100&&!fate.rub25){
-  remember('rub25',true);for(let i=0;i<1680;i++)mark25((i%60)*15,Math.floor(i/60)*12)
- }
- sheet25.querySelector('p').textContent=fate.rub25?'“S.” kim? Dördüncü defter kitaplıkta olmalı.':'Kalemi kâğıdın üzerinde gezdir.   %'+pct;
- buttons25[1].textContent=fate.rub25?'Notu al':'Kalemi sür'
-}
-function pencil25(e){
- const b=paper25.getBoundingClientRect(),x=(e.clientX-b.left)*900/b.width,y=(e.clientY-b.top)*336/b.height;
- if(drag25){
- const n=Math.ceil(Math.hypot(x-drag25.x,y-drag25.y)/47);
- for(let i=1;i<n&&!fate.rub25;i++)rubbing25(drag25.x+(x-drag25.x)*i/n,drag25.y+(y-drag25.y)*i/n)
- }
- if(!fate.rub25)rubbing25(x,y);drag25={x,y}
-}
-paper25.onpointerdown=e=>{paper25.setPointerCapture(e.pointerId);pencil25(e)};
-paper25.onpointermove=e=>{if(paper25.hasPointerCapture(e.pointerId))pencil25(e)};
-paper25.onlostpointercapture=()=>drag25=null;
-buttons25[0].onclick=()=>{sheet25.hidden=true;endTalk()};
-buttons25[1].onclick=()=>{
- if(fate.rub25)return buttons25[0].click();
- const y=36+pass25++%5*66;
- for(let x=22;x<920&&!fate.rub25;x+=42)rubbing25(x,y,43)
-};
-function desk25(){
+function desk26(){
  dialogueShot(-.21,1.44,-7.48,-.4,1,-8);
- sheet25.hidden=false;pass25=0;strokes25.clear();
- ink25.fillStyle='#e2d0ae';ink25.fillRect(0,0,900,336);
- for(let j=0;j<336;j+=42){ink25.fillStyle='#856e5540';ink25.fillRect(0,j,900,2)}
- for(let j=0;j<8600;j++){ink25.fillStyle='#74533817';ink25.fillRect(Math.random()*900,Math.random()*336,2,1)}
- if(fate.rub25)for(let i=0;i<1680;i++)mark25((i%60)*15,Math.floor(i/60)*12);
- rubbing25(-100,-100,1)
+ remember('report26',true);
+ sequence([['Arama tutanağı  ·  17 Ağustos 1989','“Salih, sürüyle üst yoldan döndü. Arama üst yol boyunca sürdürüldü.”'],['Alperen','Kenarına dedem bir tarih düşmüş. 3 Ekim 2006. Daha bu ay…']],endTalk)
 }
 function records25(){
  dialogueShot(4.73,1.51,-6.99,4.88,1.43,-8.25);
- if(!fate.rub25)return sequence([['Alperen','Dört kırmızı defter. Hangisine bakacağımı bilmeden sabahı ederim.']],endTalk);
+ if(!fate.report26&&!found25())return sequence([['Alperen','Tanık ifadeleri… Önce masadaki tutanağı okuyayım.']],endTalk);
  const compare=()=>say('Alperen','Arama tutanağında “Sürüyle üst yoldan döndü” yazıyor. Dedemse “Sürüyü yukarı bıraktım. Ben aşağı indim” diye not almış. Neyi atlamışlar?',[
  ['Sürünün sayısını.',()=>hint('İki kayıtta da hayvan sayısı yok. Sürüyle çoban aynı yerde mi?')],
  ['Çobanın indiği yeri.',()=>{remember('witness25',true);sequence([['Alperen','Sayfanın arkasına bir isim yazmış. Salih. Kuru Dere, alt geçit.'],['Alperen','Üst yolu aramışlar. Peki Salih aşağıda ne gördü?']],endTalk)}],
@@ -413,26 +367,20 @@ function records25(){
  ]);
  function hint(s){say('Alperen',s,[['Tekrar karşılaştır.',compare],['Geri',endTalk]])}
  if(found25())return sequence([['Alperen','Salih. Kuru Dere, alt geçit. Çınar’a yolu sormalıyım.']],endTalk);
- if(fate.book25)return compare();
- function shelf(){say('Alperen','Kırmızı defterlerin sırtında sadece numaralar var.',[1,2,3,4].map((n,i)=>[n+'. defter',()=>{
- if(n===4){remember('book25',true);compare()}
- else say('Alperen',['Bağ bozumu hesapları. Bu sayfalar 1987’den.','Dedemin marangozluk işleri. Sandığı bile çizmiş.','Arama ekiplerinin listesi. Burada tanık ifadeleri yok.'][i],[['Kitaplığa dön.',shelf],['Geri',endTalk]])
- }]).concat([['Geri',endTalk]]))}
- shelf()
+ sequence([['Tamer’in defteri  ·  3 Ekim 2006','“Sürüyü yukarı bıraktım. Ben aşağı indim.” Salih bunu bana iki kere söyledi.']],compare)
 }
-
 function scan(){
  let items=[],indoor=user.z<-3&&user.z>-9&&user.x>-2.5&&user.x<6.5;
  function item(x,z,r,label,action){let d=Math.hypot(user.x-x,user.z-z);if(d<r)items.push({d,label,action})}
  if(zone)lateItems(item);else if(valley){
  valleyScan(item);
- if(chapter===3)item(1.9,12,3.45,'Kantara git',()=>travel(1));
+ if(chapter===3)item(1.9,12,3.45,'Kantara git',()=>Bridge26.depart(true));
  if(chapter!==3)item(1.9,12,3.45,chapter===4?'Fotoğrafı göster':'Çınar’la konuş',carTalk)
  }else{
  item(2.68,10,3.17,done&&found25()?'Çınar’a dön':'Çınar’la konuş',wait25);
  if(!indoor)item(-2.48,1.1,1.57,'Salıncağa bak',swing25);
  if(done&&indoor){
- item(-.4,-7.82,1.85,fate.rub25?'İzi tekrar oku':'Kâğıdı incele',desk25);
+ item(-.4,-7.82,1.85,fate.report26?'Tutanağı tekrar oku':'Arama tutanağını oku',desk26);
  item(4.9,-7.92,1.87,'Kırmızı defterlere bak',records25)
  }
  if(!indoor){
@@ -458,8 +406,8 @@ $('use').onclick=interact;
 function jump(){if(playing&&user.y<=0)fall=4.25}
 function flash(){lit=!lit;$('flash').classList.toggle('active',lit)}
 $('jump').onpointerdown=jump;$('flash').onclick=flash;
-onkeydown=e=>{if(e.repeat)return;if(!sheet25.hidden){if(e.code==='Escape')buttons25[0].click();if(['KeyE','Enter','Space'].includes(e.code)){e.preventDefault();buttons25[1].click()}return}if(film){if(e.code==='Escape')arrive();else $('choices').children[Number(e.key)-1]?.click();return}if(!$('ending').hidden)return;if(dialogue){if(e.code==='Escape'&&!ending&&chapter<9){$('evidence').hidden=true;endTalk()}else if(e.code==='KeyE')$('answers').firstChild?.click();else $('answers').children[Number(e.key)-1]?.click();return}if(reading){if(['Escape','KeyE','Enter'].includes(e.code))closeMail();return}if(!playing){if(['Escape','KeyE'].includes(e.code))leave();return}keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyF')flash();if(e.code==='Space'){e.preventDefault();jump()}if(e.code==='Escape')pause()};
-onkeyup=e=>keys[e.code]=false;onblur=pause;document.onpointerlockchange=()=>{if(!document.pointerLockElement&&playing)pause()};
+onkeydown=e=>{if(e.repeat)return;if(Bridge26.active){Bridge26.key(e);return}if(film){if(e.code==='Escape')arrive();else $('choices').children[Number(e.key)-1]?.click();return}if(!$('ending').hidden)return;if(dialogue){if(e.code==='Escape'&&!ending&&chapter<9){$('evidence').hidden=true;endTalk()}else if(e.code==='KeyE')$('answers').firstChild?.click();else $('answers').children[Number(e.key)-1]?.click();return}if(reading){if(['Escape','KeyE','Enter'].includes(e.code))closeMail();return}if(!playing){if(['Escape','KeyE'].includes(e.code))leave();return}keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyF')flash();if(e.code==='Space'){e.preventDefault();jump()}if(e.code==='Escape')pause()};
+onkeyup=e=>keys[e.code]=false;onblur=pause;document.onpointerlockchange=()=>{if(document.pointerLockElement){hadLock26=playing;if(!playing)document.exitPointerLock()}else if(playing&&hadLock26)pause()};
 function look(dx,dy,touch=false){let scale=sens*(touch?clamp(3.45/min(innerWidth,innerHeight),.0055,.011):.0025);yaw-=dx*scale;pitch=clamp(pitch-dy*scale*.86,-1.38,1.38)}
 document.onmousemove=e=>{if(playing&&document.pointerLockElement&&Math.hypot(e.movementX,e.movementY)<240)look(e.movementX,e.movementY)};
 function drawPad(dx,dy){
@@ -469,6 +417,7 @@ function drawPad(dx,dy){
 }
 canvas.onpointerdown=e=>{
  if(!playing||document.pointerLockElement)return;
+ if(e.pointerType==='mouse')canvas.requestPointerLock?.()?.catch(()=>{});
  let p={id:e.pointerId,x:e.clientX,y:e.clientY};
  canvas.setPointerCapture(p.id);
  if(e.pointerType!=='mouse'&&p.x<innerWidth*.48&&p.y>=innerHeight*.5&&!stick){
@@ -507,6 +456,7 @@ function move(dt){
 }
 let then=performance.now();
 function render(now){
+ if(Bridge26.active){Bridge26.tick(now);then=now;requestAnimationFrame(render);return}
  if(film){movie(min(.45,(now-then)*.001));then=now;requestAnimationFrame(render);return}
  if(dialogue||inspecting){if(dialogue&&!inspecting&&(valley||family.visible||GocukCast.mother.visible||GocukCast.memory.visible||friend9.visible||sedan.visible)&&!document.hidden)GocukCast.render(cam);then=now;requestAnimationFrame(render);return}
  if(started&&!playing&&!renderer.shadowMap.needsUpdate){then=now;requestAnimationFrame(render);return}
@@ -556,7 +506,7 @@ function roadOptions(f,k){
  ['Yanımda kalır mısın?','stay','Gitme olur mu? Bu eve yıllardır girmedim.','Nereye gideceğim oğlum? Arabadayım, seslen yeter.']
  ]);
  if(f.intro)return;
- if(k===0&&fate.show25==='show')return options([['Kâğıdı anlat','open','Masada kalan kâğıda kurşun kalem sürdüm. Alttan defter numarası çıktı.','Mektupta başka ne yazıyordu?'],['Şüphemi anlat','hope','Biri bilerek eksik yazdıysa?','Deden mektupta bundan söz etmiş mi?']]);
+ if(k===0&&fate.show25==='show')return options([['İfadeleri anlat','open','Dedemin defteriyle arama tutanağını yan yana koydum.','Mektupta başka ne yazıyordu?'],['Şüphemi anlat','hope','Biri bilerek eksik yazdıysa?','Deden mektupta bundan söz etmiş mi?']]);
  if(k===0)options([
  ['Mektubu anlat','open','Dedem bana bir mektup bırakmış. Sandığın içinde.','Ne yazmış?'],
  ['Ya Yücel yaşıyorsa?','hope','Sence Yücel hâlâ yaşıyor olabilir mi?','Bunca sene sonra… İçeride ne buldun sen?'],
@@ -610,10 +560,11 @@ function switchZone(z){
  yaw=pitch=walk=fall=0;lit=z===2;$('flash').classList.toggle('active',lit);
  renderer.shadowMap.needsUpdate=true;falling.position.y=8
 }
-function travel(z){
+function travel(z){Bridge26.transfer(()=>{travelNow26(z);begin()})}
+function travelNow26(z){
  switchZone(z);recordStage(z===1?6:9);
  toast(z===1?'Ertesi sabah  ·  Eski kantar':'Batı galerisi  ·  Fener açık');
- $('view').animate([{opacity:.02},{opacity:1}],{duration:1000})
+
 }
 function step9(n){recordStage(n);endTalk()}
 function depotCam(){dialogueShot(-.05,1.6,.5,1.15,1.32,-1.4)}
@@ -635,8 +586,8 @@ function archive(left){
 function plan(){
  depotCam();
  decide('Çınar',fate.photo==='cold'?'Yine tek başına mı karar vereceksin? Galerinin tavanı çatlakmış.':'Arama ekibine haber verelim. Şu kırık kirişlere baksana.','plan',[
- ['Ekibi bekleyelim.','safe',()=>sequence([['Ertesi gün','Ekip girişteki taşları temizledi. Kırmızı çizginin ötesine geçmememizi söylediler.']],()=>{endTalk();travel(2)})],
- ['Vakit kaybetmeyelim.','rush',()=>sequence([['Çınar','Hiç değilse yerimizi Salih’e söyleyeyim. Senin peşinden koşmaktan yoruldum.']],()=>{endTalk();travel(2)})]
+ ['Ekibi bekleyelim.','safe',()=>sequence([['Ertesi gün','Ekip girişteki taşları temizledi. Kırmızı çizginin ötesine geçmememizi söylediler.']],()=>{dialogue=false;$('lines').hidden=true;travel(2)})],
+ ['Vakit kaybetmeyelim.','rush',()=>sequence([['Çınar','Hiç değilse yerimizi Salih’e söyleyeyim. Senin peşinden koşmaktan yoruldum.']],()=>{dialogue=false;$('lines').hidden=true;travel(2)})]
  ])
 }
 function lateItems(item){
@@ -774,5 +725,6 @@ function credits(title,note){
 $('replay').onclick=()=>location.reload();
 $('newRun').onclick=()=>$('reset').click();
 
+$('recap26').onclick=()=>Bridge26.open(true);
 loads.push(GocukCast.adult());
-Promise.all(loads).then(()=>{resumeStory();render(performance.now());$('start').innerHTML=(chapter||fate.home25?'Devam et':'İlk İz’e başla')+' <b>→</b>';$('start').disabled=false;});
+Promise.all(loads).then(()=>{resumeStory();$('recap26').hidden=!(chapter||fate.home25);render(performance.now());$('start').innerHTML=(chapter||fate.home25?'Devam et':'İlk İz’e başla')+' <b>→</b>';$('start').disabled=false;});

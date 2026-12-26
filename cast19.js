@@ -36,7 +36,7 @@ const GocukCast=(()=>{
    obj.traverse(o=>{if(o.isSkinnedMesh)o.castShadow=true});p.userData.body.visible=false;p.userData.cast=true;kids.push(a)
   }else{
    for(const child of p.children)child.visible=false;
-   idle.play();grown.push(a);
+   idle.play();if(kind!=='cinematic')grown.push(a);
    if(kind==='driver'||kind==='seat'){
     obj.rotation.y=PI;obj.scale.setScalar(.915);obj.position.set(0,1.367-.915*height,.036)
    }
@@ -130,5 +130,5 @@ const GocukCast=(()=>{
   ball.position.set(-3.46,.095,2.19);memory.add(ball);
   await Promise.all(tasks).catch(warn)
  }
- return {reach,mother,accept,summer,adult,memory,pose,kids,grown,render(lens){adultPose(lens);renderer.render(scene,lens)}}
+ return {attach,reach,mother,accept,summer,adult,memory,pose,kids,grown,render(lens){adultPose(lens);renderer.render(scene,lens)}}
 })();

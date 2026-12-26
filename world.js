@@ -610,14 +610,17 @@ const creekBlocks=blocks.splice(0);blocks.push(...villageBlocks);
 const torch=new T.SpotLight(0xffe4b6,0,22,.42,.63);scene.add(torch,torch.target);
 const motes=new T.BufferGeometry(),dust=new T.Points(motes,new T.PointsMaterial({size:.028,color:0xffebb8,transparent:true,opacity:.41}));
 motes.setAttribute('position',new T.Float32BufferAttribute(Array.from({length:1450*3},()=>R(-11,11)),3));scene.add(dust);
-const sedan=new T.Group(),wheels=[],passenger=new T.Group(),driver=new T.Group();
+const doors26=[];const sedan=new T.Group(),wheels=[],passenger=new T.Group(),driver=new T.Group();
 scene.add(sedan);sedan.add(passenger,driver);
 {
 const paintCar=new T.MeshStandardMaterial({color:0x2e555a,metalness:.19,roughness:.38}),rubber=mat(0x18191a),trim=mat(0xb6afa1),seat=mat(0x493d33),tail=mat(0xbc3121),lampCover=mat(0xffe1ab),ball=new T.SphereGeometry(1,16,12);
 function mesh(geo,m,x,y,z,w,h,d,parent=sedan){let o=add(geo,m,x,y,z,w,h,d);parent.add(o);return o}
 function panel(...p){return mesh(cube,...p)}
 function rod(a,b,r,m=paintCar){sedan.add(beam(m,V(...a),V(...b),r))}
-panel(paintCar,0,.584,0,1.78,.535,4.29);
+panel(paintCar,0,.46,0,1.54,.29,4.29);
+panel(paintCar,0,.584,-1.59,1.78,.535,1.11);
+panel(paintCar,0,.584,1.166,1.78,.535,1.958);
+panel(rubber,0,.42,-.42,1.76,.22,1.23);
 panel(paintCar,0,.858,-1.49,1.73,.071,1.26).rotation.x=-.045;
 panel(paintCar,0,.877,1.67,1.73,.095,.915);
 panel(paintCar,0,1.446,.176,1.52,.073,1.76);
@@ -633,10 +636,15 @@ for(let side of [-1,1]){
  rod([x,.85,-1.11],[.73*side,1.45,-.693],.053);
  rod([x,.85,1.53],[.73*side,1.45,1.011],.081);
  rod([x,.85,.2],[.73*side,1.45,.2],.053,rubber);
- panel(trim,x,.885,.13,.04,.034,2.5);
+ panel(trim,x,.885,.79,.04,.034,1.2);
+ let door=new T.Group();sedan.add(door);door.position.set(.86*side,0,-1.035);doors26.push(door);
+ mesh(cube,paintCar,0,.584,.611,.067,.535,1.22,door);
+ mesh(cube,trim,0,.872,.611,.049,.034,1.22,door);
+ mesh(cube,trim,.04*side,.772,1.065,.029,.03,.174,door);
+ mesh(cube,paintCar,.11*side,.953,.208,.213,.11,.145,door);
  panel(rubber,.897*side,.474,0,.03,.054,4.13);
- panel(paintCar,.97*side,.953,-.827,.213,.11,.145);
- for(let z of [.03,1.09])panel(trim,.9*side,.772,z,.029,.03,.174);
+ 
+ for(let z of [1.09])panel(trim,.9*side,.772,z,.029,.03,.174);
  panel(rubber,0,.407,2.154*side,1.808,.15,.117);
  panel(trim,0,.445,2.219*side,1.788,.023,.015);
  panel(tail,.619*side,.664,2.153,.459,.192,.043);
