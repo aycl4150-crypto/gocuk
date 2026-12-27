@@ -3,7 +3,7 @@ const Bridge26=(()=>{
  let job,last,actors={},ready,ac;
  const veil=document.createElement('div');
  veil.style.cssText='position:fixed;inset:0;pointer-events:none;background:black;opacity:0;z-index:17';document.body.append(veil);
- function fadeIn(){veil.getAnimations().forEach(a=>a.cancel());veil.style.opacity=0;veil.animate([{opacity:1},{opacity:0}],{duration:810})}
+ function fadeIn(){veil.getAnimations().forEach(a=>a.cancel());veil.style.opacity=0;veil.animate([{opacity:1},{opacity:0}],{duration:810,easing:'ease-in-out'})}
  const smooth=x=>(x=clamp(x,0,1),x*x*(3-2*x)),mix=(a,b,t)=>a+(b-a)*t;
  const group=(parent,x=0,y=0,z=0)=>{let g=new T.Group();parent.add(g);g.position.set(x,y,z);return g};
   const orb=new T.SphereGeometry(1,20,14),rock=new T.DodecahedronGeometry(1,1);rock.userData.batch27=orb.userData.batch27=true;
@@ -448,7 +448,15 @@ const Bridge26=(()=>{
   let a=0,len=pts.slice(1).map(([x,z],i)=>Math.hypot(x-pts[i][0],z-pts[i][1])),dist=clamp(f,0,1)*len.reduce((v,x)=>v+x,0);
   while(a<len.length-1&&dist>len[a])dist-=len[a++];
   let [x,z]=pts[a],[u,v]=pts[a+1],p=dist/len[a];
-  return actor(root,k,mix(x,u,p),0,mix(z,v,p),f<1?Math.atan2(u-x,v-z):angle,t,f>0&&f<1?'walk':'')
+  const turn=(from,to,w)=>from+Math.atan2(sin(to-from),cos(to-from))*w;
+  const bearing=i=>Math.atan2(pts[i+1][0]-pts[i][0],pts[i+1][1]-pts[i][1]);
+  let yaw=bearing(a),r=min(.42,len[a]*.45);
+  if(a&&dist<r)yaw=turn(bearing(a-1),yaw,.5+.5*smooth(dist/r));
+  if(len[a]-dist<r){
+   const last=a===len.length-1;
+   yaw=turn(yaw,last?angle:bearing(a+1),(last?1:.5)*smooth(1-(len[a]-dist)/r))
+  }
+  return actor(root,k,mix(x,u,p),0,mix(z,v,p),yaw,t,f>0&&f<1?'walk':'')
  }
  function roadSet(kind){
   let s=new T.Scene(),city=kind==='city';s.fog=new T.FogExp2(city?0x655e62:0xecd1ad,city?.022:.009);
@@ -509,6 +517,8 @@ const Bridge26=(()=>{
   root.visible=true;let pos=w.getWorldPosition(V()).sub(offset);root.position.copy(p.worldToLocal(pos.clone()));return pos
  }
  function tea27(s,t){
+  let dt=clamp(job.time-(job.teaClock29??job.time),0,.15);job.teaClock29=job.time;
+  const blendDraw29=(a,b)=>mix(a,b,1-Math.exp(-dt*9));
   let {rack,cups,smokes,lighter,flame}=table27; rack.visible=t>=3&&t<=63;
   if(t<3){door27(s,'a',1,t,true);door27(s,'c',0,t,true);lens(14,1.58,27,10,1,24,54);return}
   let back=t-63;
@@ -529,7 +539,9 @@ const Bridge26=(()=>{
   for(let i of [0,1]){
    let a=actors[i?'c':'a'],{cup,tea,plate}=cups[i],{cig,tip,puff}=smokes[i],sg=i?1:-1;
    let mouth=a.b.Head.getWorldPosition(V()).add(V(0,.054,.119).applyQuaternion(a.p.quaternion));
-   let sip=t>30&&t<58?smooth((cos((t-33-i*3)*.55)-.38)/.57):0;
+   let sip=smooth((cos((t-33-i*3)*.55)-.38)/.57)*smooth(t-30)*smooth(58-t);
+   // Leave the glass on the table while answering a question.
+   if($('choices').childElementCount)sip=0;
    cup.visible=plate.visible=t>=12;
    let base=V(16.51,1.025,i?21.79:22.29);
    if(t>=12&&t<16.9){
@@ -547,19 +559,26 @@ const Bridge26=(()=>{
    cig.visible=smoke;puff.visible=smoke&&on;tip.visible=on;
    if(smoke){
     let draw=max(1-smooth(t-(i?28:10)),smooth((sin(.56*t+i*3)-.53)/.41));
-    let pt=a.p.localToWorld(V(-.19,1.22,.31)).lerp(mouth.clone().add(V(0,-.012,.036*sg)),draw);
+    draw*=1-smooth(sip*4);
+    if(t>29&&$('speaker').textContent===(i?'Çınar':'Alperen'))draw=0;
+    a.draw29=blendDraw29(a.draw29??draw,draw);
+    let pt=a.p.localToWorld(V(-.19,1.14,.29)).lerp(mouth.clone().add(V(0,-.012,.036*sg)),a.draw29);
     cig.position.copy(grip28(a,'Right',pt,'pinch')).y+=.015;
     cig.rotation.y=i?0:PI;
     puff.position.copy(tip.getWorldPosition(V()));puff.position.x+=.017*sin(4*t);puff.scale.y=.62+.24*cos(2*t)
    }
   }
-  let spark=t>8&&t<10.5||t>25&&t<28;
-  lighter.visible=spark||t>=22&&t<=25;
+  let spark=t>8&&t<10.5||t>25.67&&t<28;
+  lighter.visible=spark||t>=22&&t<=25.67;
   if(lighter.visible){
    let a=t<24?actors.a:actors.c;
    let pt=smokes[t<15?0:1].tip.getWorldPosition(V());pt.y-=.057;
-   if(!spark)pt=V(16.18,1.24,21.99);
-   if(t>22&&t<24.5)reach27(actors.c,'Left',pt);
+   if(t>=22){
+    let handoff=V(16.18,1.24,21.99);
+    if(t<24)pt=actors.a.p.localToWorld(V(.18,1.04,.22)).lerp(handoff,smooth((t-22)/1.55));
+    else pt=handoff.lerp(pt,smooth((t-24.35)/1.36));
+   }
+   if(t>23.5&&t<24)reach27(actors.c,'Left',pt);
    lighter.position.copy(grip28(a,'Left',pt,'lighter'));flame.position.copy(lighter.position).y+=.055
   }
   flame.intensity=spark?.23+.05*sin(t*43):0;
@@ -626,6 +645,11 @@ const Bridge26=(()=>{
    else if(t<12)localLens([-2.84,1.57,-3.1],[0,1,.14],40);
    else localLens([.06,2.3,5.25],[0,.86,-5],51);
    veil.style.opacity=smooth((t-15.8)/1.1)
+  }
+  // Exclude only a seated actor whose head contains the lens.
+  for(let k of ['a','c']){
+   let a=actors[k];
+   if(a.p.parent===sedan)a.obj.visible=a.b.Head.getWorldPosition(V()).distanceTo(cam.position)>.235;
   }
   sky.position.copy(cam.position);renderer.render(s,cam)
  }
@@ -737,10 +761,13 @@ const Bridge26=(()=>{
   $('place').style.opacity=place?1:0;$('place').textContent=place;$('speaker').textContent=who;$('subtitleLine').textContent=words
  }
  function skip(){yearCard.style.display='none';$('subtitleLine').style.transform='';
-  if(!job)return;if(ac){ac.close().catch(()=>{});ac=null}let cb=job.finish;job=null;
+  if(!job)return;
+  if(table27)table27.rack.visible=false;
+  for(let a of Object.values(actors)){clearGrip(a);a.obj.visible=true;delete a.draw29}
+  if(ac){ac.close().catch(()=>{});ac=null}let cb=job.finish;job=null;
   rear27.rotation.y=0;wink27.forEach(o=>o.visible=false);
   if(sedan.parent!==scene)scene.add(sedan,sky,dust);
-  for(let {p} of Object.values(actors)){p.removeFromParent();p.rotation.set(0,0,0)}
+  for(let {p} of Object.values(actors)){p.removeFromParent();p.rotation.set(0,0,0,"XYZ")}
   doors26.forEach(o=>o.rotation.y=0);$('choices').replaceChildren();$('cinema').hidden=true;
   cam.fov=cam.aspect<1?78:65;cam.updateProjectionMatrix();renderer.shadowMap.needsUpdate=true;
   veil.style.opacity=0;cb();fadeIn()
@@ -759,7 +786,7 @@ const Bridge26=(()=>{
  }
  function actor(root,k,x,y,z,angle,t,pose){
   let a=actors[k],{p,obj,b,anim}=a;if(p.parent!==root)root.add(p);
-  obj.scale.setScalar(1);clearGrip(a);p.position.set(x,y,z);p.rotation.set(0,angle,0,"XYZ");obj.position.set(0,0,0);obj.rotation.set(0,0,0);
+  obj.visible=true;obj.scale.setScalar(1);clearGrip(a);p.position.set(x,y,z);p.rotation.set(0,angle,0,"XYZ");obj.position.set(0,0,0);obj.rotation.set(0,0,0);
   anim.setTime(t+a.offset);Motion20.express(a,performance.now()*.001);
   if(a.shade)a.shade.visible=pose!=='bed';
   if(pose==='bed'){

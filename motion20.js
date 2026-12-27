@@ -69,12 +69,20 @@ const Motion20=(()=>{
  function express(a,t){
   speech(t);
   const active=speaker.startsWith(a.actor)||a.actor==='Çınar'&&speaker.startsWith('Yücel')&&a.kind==='walk',v=active?voice:0,s=active?stress:0,off=a.offset;
-  const blink=max(0,1-abs(((t+off)%3.94)-2.77)/.104);
-  a.expression.set(v,active?round:0,blink,active?mood*.62+s*.32:.09*sin(t+off));
-  const head=a.b.Head.rotation;
-  head.x+=.021*sin(2.1*t+off)+s*.057*sin((t-onset)*6.6);
-  head.y+=.035*sin(t*1.54+off)+(active?.061*sin(t*3.3):0);
-  head.z+=.019*cos(t*1.37+off)+(active?.036*sin(t*2.6):0)
+  // Time-based facial cues, with a short close and a softer release.
+  const phase=t+off,dt=Math.min(.1,Math.max(0,t-(a.prev29??t)));
+  a.prev29=t;
+  const q=phase+.22*sin(phase*.71)+.13*sin(phase*1.19);
+  const d=((q%4.28)+4.28)%4.28-2.62;
+  const blink=Math.max(0,1-Math.abs(d)/(d<0?.081:.154));
+  const blend=(x,y,h)=>x+(y-x)*(1-Math.exp(-dt*h));
+  a.emphasis29=blend(a.emphasis29||0,s,10);
+  a.expression.set(blend(a.expression.x,v,32),blend(a.expression.y,active?round:0,23),blink*blink*(3-2*blink),blend(a.expression.w,active?mood*.62+s*.32:.09*sin(phase),9));
+  const head=a.b.Head.rotation,breath=sin(phase*1.57+.17*sin(.52*phase));
+  if(a.b.Chest)a.b.Chest.scale.z=1+.009*breath;
+  head.x+=.014*breath+a.emphasis29*.039*sin((t-onset)*5.2);
+  head.y+=.029*sin(phase*1.13)+a.emphasis29*.043*sin(t*2.3);
+  head.z+=.013*cos(phase*1.17)+a.emphasis29*.021*sin(t*2.1)
  }
  function walk(a,t,reach){
   const {p,b,obj}=a,now=p.position,prev=a.previous||(a.previous=now.clone());
