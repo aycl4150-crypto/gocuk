@@ -4,10 +4,10 @@ let renderer;
 try{renderer=new T.WebGLRenderer({canvas,antialias:true})}catch(e){$('start').textContent='WebGL 2 açılamadı. Donanım hızlandırmayı etkinleştir.';throw e}
 let seed=31;function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 const {sin,cos,PI,max,min,abs,pow}=Math,R=(a,b)=>a+(b-a)*rand(),clamp=(x,a,b)=>max(a,min(x,b));
-scene.fog=new T.FogExp2(0xf2d7be,.016);
+scene.fog=new T.FogExp2(0xe8d9c8,.014);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
-const sun=new T.DirectionalLight(0xffdcab,3.22);sun.position.set(29,24,23);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-24,right:24,bottom:-24,top:24,near:.2,far:92});sun.shadow.normalBias=.025;sun.shadow.bias=-.00018;
-scene.add(sun,new T.HemisphereLight(0xd7e7ff,0xb89a85,1.38));
+const sun=new T.DirectionalLight(0xffe0b8,3.08);sun.position.set(29,24,23);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-24,right:24,bottom:-24,top:24,near:.2,far:92});sun.shadow.normalBias=.017;sun.shadow.bias=-.00018;
+scene.add(sun,new T.HemisphereLight(0xc7dfff,0xb79073,1.31));
 const sky=new T.Mesh(new T.SphereGeometry(260,40,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`
 varying vec3 v;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -49,7 +49,12 @@ function windy(m,amount){
  #ifdef USE_INSTANCING
  w=instanceMatrix[3].xyz;
  #endif
- transformed.x+=${amount}*uv.y*(sin(elapsed*1.6+w.x*.83+w.z*.4)+.4*sin(elapsed*3.1+w.z));
+ float wave30=elapsed*1.47-w.x*.72+w.z*.45;
+ float gust30=.66+.34*sin(elapsed*.73+w.z*.31-w.x*.22);
+ float flex30=${amount}*uv.y*uv.y*gust30;
+ transformed.x+=flex30*(sin(wave30)+.37*sin(2.19*wave30+w.z));
+ transformed.z+=flex30*.48*cos(wave30*.83+w.x*.25);
+ transformed.y-=flex30*.14*abs(sin(wave30));
  `)};
  m.customProgramCacheKey=()=>String(amount);
 }

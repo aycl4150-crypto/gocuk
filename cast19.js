@@ -117,6 +117,41 @@ const GocukCast=(()=>{
  async function summer(me,bro,mom,grand){
   await Promise.all([attach(me,'Alperen_1989','kid',1.44),attach(bro,'Yucel_1989','kid',1.236),attach(mom,'Ahsen_1989','kid',1.66),attach(grand,'Tamer_1989','kid',1.70)]).catch(warn)
  }
+ // Keep a steady sun direction as the player crosses the dry riverbed.
+ let shadowZ30=0;
+ const trail30=(()=>{
+  let c=document.createElement('canvas');c.width=c.height=64;
+  let ctx=c.getContext('2d'),g=ctx.createRadialGradient(32,32,0,32,32,32);
+  g.addColorStop(0,'rgba(229,191,146,.44)');g.addColorStop(.48,'rgba(215,178,133,.19)');g.addColorStop(1,'rgba(212,174,126,0)');
+  ctx.fillStyle=g;ctx.fillRect(0,0,64,64);
+  let tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
+  let material=new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:T.DoubleSide});
+  let fog=new T.InstancedMesh(new T.PlaneGeometry(),material,24),o=new T.Object3D(),prev=V(),trail=[],last=0;
+  fog.frustumCulled=false;fog.visible=false;scene.add(fog);
+  return lens=>{
+   if(!highway.visible||!sedan.visible||sedan.parent!==scene||level===0){fog.visible=false;trail.length=0;last=0;return}
+   let now=performance.now()/1000,d=prev.distanceTo(sedan.position);
+   if(last&&d>.49&&d<4)for(let side of [-1,1]){
+    let v=V(.81*side,.105,1.45).applyQuaternion(sedan.quaternion).add(sedan.position);
+    trail.push({v,side,start:now});if(trail.length>24)trail.shift()
+   }
+   if(!last||d>.49){prev.copy(sedan.position);last=now}
+   let n=0;
+   for(let p of trail){
+    let t=(now-p.start)/1.04;if(t>=1)continue;
+    o.position.copy(p.v);o.position.x+=p.side*t*.32;o.position.y+=.34*t;
+    o.quaternion.copy(lens.quaternion);o.rotateZ(p.side*t*.74);let size=(.34+1.45*t)*(1-t*t);
+    o.scale.set(size,size*.63,1);o.updateMatrix();fog.setMatrixAt(n++,o.matrix)
+   }
+   fog.count=n;fog.visible=n>0;fog.instanceMatrix.needsUpdate=true;material.opacity=lens.position.distanceTo(sedan.position)<2?.08:.29
+  }
+ })();
+ function outdoors30(lens){
+  if(!sun.target.parent)scene.add(sun.target);
+  let z=ravine.visible?Math.round(lens.position.z/9)*9:0;
+  if(shadowZ30!==z){shadowZ30=z;sun.target.position.set(0,0,z);sun.position.set(29,24,z+23);renderer.shadowMap.needsUpdate=true}
+  trail30(lens)
+ }
  async function adult(){
   const slots=family.children;
   const tasks=[attach(mother,'Ahsen_2006','door'),attach(driver,'Cinar_2006','driver',1.765),attach(passenger,'Alperen_2006','seat',1.79),attach(friend9,'Cinar_2006','walk',1.765)];
@@ -131,5 +166,5 @@ const GocukCast=(()=>{
   ball.position.set(-3.46,.095,2.19);memory.add(ball);
   await Promise.all(tasks).catch(warn)
  }
- return {attach,reach,mother,accept,summer,adult,memory,pose,kids,grown,render(lens){adultPose(lens);renderer.render(scene,lens)}}
+ return {attach,reach,mother,accept,summer,adult,memory,pose,kids,grown,render(lens){outdoors30(lens);adultPose(lens);renderer.render(scene,lens)}}
 })();

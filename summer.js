@@ -1989,8 +1989,8 @@ sun.shadow.mapSize.setScalar(mobile?1024:2048);
 Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14});
 sun.shadow.camera.updateProjectionMatrix();
 sun.shadow.normalBias=.014;
-ambient9.color.setHex(0xc7deff);ambient9.groundColor.setHex(0xc59270);
-sun.color.setHex(0xffdda9);
+ambient9.color.setHex(0xc3dcff);ambient9.groundColor.setHex(0xb98968);
+sun.color.setHex(0xffe0b6);
 stone10.bumpMap=maps.tuff;stone10.bumpScale=.085;
 iron.metalness=.39;iron.roughness=.47;brass.metalness=.44;brass.roughness=.36;
 const road23=highway.children[0],grit23=mud.clone();
@@ -2057,7 +2057,7 @@ function light23(){
   floor.material=oldEarth23;
   const x=outside?Math.round(cam.position.x*2)*.5:0,z=outside?Math.round(cam.position.z-4):0;
   sun.target.position.set(x,0,z);sun.position.set(x+29,24,z+23);
-  ambient9.intensity=1.13;sun.intensity=3.24;scene.fog.density=outside?.017:.009;
+  ambient9.intensity=1.21;sun.intensity=3.12;scene.fog.density=outside?.015:.010;
  }
  if(level&&time-shadow23>1/(level===2?30:14)){shadow23=time;renderer.shadowMap.needsUpdate=true}
 }

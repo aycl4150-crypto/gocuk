@@ -115,7 +115,24 @@ const Bridge26=(()=>{
    if(i<2300){let r=span(.014,.099),u=span(.28,3.15);b(pebbles[i%4],curve(z)+(i%2?1:-1)*u,-.014,z,r,r*.54,r*.8,blob).rotation.y=rand()*PI}
   }
   patch.receiveShadow=true;bank.add(patch);
-  let pool=new T.MeshPhongMaterial({color:0x617568,specular:0xe2e3d1,shininess:45});
+  let pool=new T.MeshPhongMaterial({color:0x506356,specular:0xcbdadc,shininess:32});
+  pool.onBeforeCompile=shader=>{
+   shader.uniforms.clock30=breeze;
+   shader.vertexShader='varying vec2 water30;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+     vec4 wp30=vec4(transformed,1.);
+     #ifdef USE_INSTANCING
+      wp30=instanceMatrix*wp30;
+     #endif
+     water30=(modelMatrix*wp30).xz;`);
+   shader.fragmentShader='varying vec2 water30; uniform float clock30;\n'+shader.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+     float a30=sin(dot(water30,vec2(16.,21.))-clock30*2.2);
+     float b30=cos(dot(water30,vec2(-27.,12.))+clock30*1.61);
+     normal=normalize(normal+mat3(viewMatrix)*vec3(.054*a30,0.,.037*b30));
+     float rim30=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.52,.63,.69),rim30*.57);
+    `);
+  };
+  pool.customProgramCacheKey=()=> 'pool30';
   for(let [x,z] of [[3,19],[-3,24],[3.78,29],[-4,57],[2.6,75]]){
    egg(bank,pool,x,.019,z,.78,.012,1.17);egg(bank,pool,x+.29,.019,z+.73,.56,.012,.7);
    for(let j=0;j<26;j++){let a=rand()*6.28,r=span(.04,.17);b(pebbles[j%4],x+.79*cos(a),.012,z+1.17*sin(a),r,r*.55,r*.76,rock)}
@@ -459,7 +476,7 @@ const Bridge26=(()=>{
   return actor(root,k,mix(x,u,p),0,mix(z,v,p),yaw,t,f>0&&f<1?'walk':'')
  }
  function roadSet(kind){
-  let s=new T.Scene(),city=kind==='city';s.fog=new T.FogExp2(city?0x655e62:0xecd1ad,city?.022:.009);
+  let s=new T.Scene(),city=kind==='city';s.fog=new T.FogExp2(city?0x766e76:0xe6d3bf,city?.021:.0105);
   s.background=s.fog.color;let key=new T.DirectionalLight(city?0xffba75:0xffdbac,city?1.51:3.18);key.position.set(21,25,16);
   s.add(key,new T.HemisphereLight(city?0xb1c7fa:0xe3efff,0xc8a480,city?1.08:1.65));
   road27(s,kind);
@@ -773,6 +790,7 @@ const Bridge26=(()=>{
   veil.style.opacity=0;cb();fadeIn()
  }
  function tick(now){
+  if(!document.hidden)breeze.value+=clamp((now-last)*.001,0,.12);
   let dt=document.hidden?0:clamp((now-last)*.001,0,.22);last=now;
   if(dt)job.run(job.time+=dt,dt)
  }
