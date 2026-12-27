@@ -524,7 +524,7 @@ if(!$('speed11')){
 function batch(parent){
 let batches=new Map();
 for(let o of [...parent.children]){
- if(![cube,round,blob].includes(o.geometry)||o===mail||o===chestLetter||o.isInstancedMesh)continue;
+ if(!([cube,round,blob].includes(o.geometry)||o.geometry?.userData?.batch27)||o===mail||o===chestLetter||o.isInstancedMesh)continue;
  let id=o.geometry.uuid+o.material.uuid+o.castShadow;if(!batches.has(id))batches.set(id,[]);batches.get(id).push(o)
 }
 for(let arr of batches.values()){if(arr.length<2)continue;let first=arr[0],b=new T.InstancedMesh(first.geometry,first.material,arr.length);b.receiveShadow=true;b.castShadow=first.castShadow;arr.forEach((o,i)=>{o.updateMatrix();b.setMatrixAt(i,o.matrix);parent.remove(o)});parent.add(b)}
@@ -610,7 +610,7 @@ const creekBlocks=blocks.splice(0);blocks.push(...villageBlocks);
 const torch=new T.SpotLight(0xffe4b6,0,22,.42,.63);scene.add(torch,torch.target);
 const motes=new T.BufferGeometry(),dust=new T.Points(motes,new T.PointsMaterial({size:.028,color:0xffebb8,transparent:true,opacity:.41}));
 motes.setAttribute('position',new T.Float32BufferAttribute(Array.from({length:1450*3},()=>R(-11,11)),3));scene.add(dust);
-const doors26=[];const sedan=new T.Group(),wheels=[],passenger=new T.Group(),driver=new T.Group();
+const rear27=new T.Group(),doors26=[];const sedan=new T.Group(),wheels=[],passenger=new T.Group(),driver=new T.Group();
 scene.add(sedan);sedan.add(passenger,driver);
 {
 const paintCar=new T.MeshStandardMaterial({color:0x2e555a,metalness:.19,roughness:.38}),rubber=mat(0x18191a),trim=mat(0xb6afa1),seat=mat(0x493d33),tail=mat(0xbc3121),lampCover=mat(0xffe1ab),ball=new T.SphereGeometry(1,16,12);
@@ -619,7 +619,13 @@ function panel(...p){return mesh(cube,...p)}
 function rod(a,b,r,m=paintCar){sedan.add(beam(m,V(...a),V(...b),r))}
 panel(paintCar,0,.46,0,1.54,.29,4.29);
 panel(paintCar,0,.584,-1.59,1.78,.535,1.11);
-panel(paintCar,0,.584,1.166,1.78,.535,1.958);
+panel(paintCar,0,.584,1.71,1.78,.535,.87);
+panel(paintCar,-.856,.584,.731,.068,.535,1.088);
+sedan.add(rear27);rear27.position.set(.856,0,.187);
+mesh(cube,paintCar,0,.584,.544,.068,.535,1.088,rear27);
+mesh(cube,trim,.046,.77,.90,.03,.032,.167,rear27);
+panel(seat,0,.676,.893,1.54,.13,.587);
+panel(seat,0,.922,1.21,1.57,.51,.14);
 panel(rubber,0,.42,-.42,1.76,.22,1.23);
 panel(paintCar,0,.858,-1.49,1.73,.071,1.26).rotation.x=-.045;
 panel(paintCar,0,.877,1.67,1.73,.095,.915);
@@ -644,7 +650,7 @@ for(let side of [-1,1]){
  mesh(cube,paintCar,.11*side,.953,.208,.213,.11,.145,door);
  panel(rubber,.897*side,.474,0,.03,.054,4.13);
  
- for(let z of [1.09])panel(trim,.9*side,.772,z,.029,.03,.174);
+ if(side<0)for(let z of [1.09])panel(trim,.9*side,.772,z,.029,.03,.174);
  panel(rubber,0,.407,2.154*side,1.808,.15,.117);
  panel(trim,0,.445,2.219*side,1.788,.023,.015);
  panel(tail,.619*side,.664,2.153,.459,.192,.043);

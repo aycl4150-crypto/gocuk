@@ -71,7 +71,7 @@ focusArea.onpointercancel=focusArea.onlostpointercapture=focusArea.onpointerup=(
 // Envelope and creased sheets. All fonts and paper fibres are local.
 const reader=$('letter'),rig=$('mailRig');
 const notes=[
- ['Alperen, oğlum,','Eski çınarın eve bakan yüzüne bak.','Yedek anahtarı kuş evinin altındaki','küçük bölmeye koydum.','Annen'],
+ null,
  ['Alperen,','O gün kardeşini yanlış yerde aradık.','Salih’le yeniden konuştum. Anlattıkları','masamdaki tutanağa hiç uymuyor.','Deden, Tamer']
 ];
 const stationery=[],frames=[];
@@ -110,6 +110,7 @@ function fibres(){
 }
 fibres();
 function openMail(id){
+ if(id!==1)return;
  release();reading=true;currentLetter=id;
  reader.className=id?'tamer':'ahsen';reader.hidden=false;
  $('seal').textContent=id?'T':'A';rig.setAttribute('aria-label',notes[id].join(' '));
@@ -147,7 +148,7 @@ let valley=false,film=null,motor=null;
 function park(there){
  valley=there;village.visible=!there;ravine.visible=there;highway.visible=false;
  floor.visible=rangeObj.visible=true;grass.visible=level>0;passenger.visible=false;
- sedan.position.set(there?1.9:2.68,-.025,there?12:10);sedan.rotation.set(0,PI,0);
+ sedan.position.set(there?1.9:2.68,-.025,there?12:10);sedan.rotation.set(0,there?PI:0,0);
  scene.fog.density=there?.036:.016;renderer.shadowMap.needsUpdate=true
 }
 park(false);
@@ -156,7 +157,7 @@ function carView(){
 }
 function carTalk(){
  carView();
- if(chapter===4)return afterPhoto();
+ if(chapter===4){dialogue=false;$('lines').hidden=true;return Bridge26.depart(true)}
  sequence([[ 'Çınar',valley?'Ben şu eski haritaya bir bakayım. Sen Salih amcayla konuş.':'Arabayı burada bekletirim. İstersen ben de geleyim.'],['Alperen',valley?'Tamam, birazdan gelirim.':'Sağ ol. Biraz yalnız kalayım.']],endTalk)
 }
 const opening=[
@@ -184,7 +185,7 @@ function roll(intro){
  film.lines[0]=['Çınar','Alperen… Uyandın mı? Akçeören’e geldik. Şu soldaki ev mi?'];
  film.lines.push(['Alperen',summer25.help===false?'Köprüde beklerim demiştim. O da tutturdu, bağcığımı sen bağla diye.':'Şu salıncak hâlâ duruyor. Annem söktürdü sanıyordum.'],['Çınar','Annen zarfı posta kutusuna bırakmıştı, değil mi? Ben buradayım.']);
  }else if(fate.show25==='show')film.lines[0]=['Çınar','Dedenin notu dedin ya… Eksik satırı nasıl buldun?'];
- if(!intro){renderer.shadowMap.needsUpdate=true;village.visible=ravine.visible=floor.visible=grass.visible=rangeObj.visible=false;highway.visible=true;scene.fog.density=.026}
+ if(!intro){sedan.rotation.y=0;renderer.shadowMap.needsUpdate=true;village.visible=ravine.visible=floor.visible=grass.visible=rangeObj.visible=false;highway.visible=true;scene.fog.density=.026}
  try{
  let audio=new (window.AudioContext||window.webkitAudioContext)(),osc=audio.createOscillator(),gain=audio.createGain(),filter=audio.createBiquadFilter();
  osc.type='sawtooth';osc.frequency.value=intro?49:61;filter.frequency.value=155;gain.gain.value=.059;
@@ -196,7 +197,7 @@ function arrived26(){
  if(!film)return;driver.userData.glance=0;
  let there=!film.intro;film=null;$('choices').replaceChildren();$('cinema').hidden=true;motor?.audio.close();motor=null;
  park(there);user.set(sedan.position.x-1.65,0,sedan.position.z+.15);yaw=0;pitch=0;walk=fall=0;
- if(there)recordStage(5);else remember('home25',1);
+ if(there){recordStage(5);yaw=PI}else{mailRead=true;remember('home25',2)}
  begin();if(there)toast('Kuru Dere  ·  Salih’i bul.')
 }
 $('skip').onclick=()=>Bridge26.active?Bridge26.skip():arrive();
@@ -251,8 +252,8 @@ function recordStage(n){
 function resumeStory(){readFate();
  let n=0;try{n=Number(localStorage.getItem(saveKey))}catch{}
  if(!n&&fate.home25){
- started=true;park(false);user.set(.89,0,9.55);yaw=0;
- mailRead=fate.home25>=2;hasKey=hatchOpen=fate.home25>=3;
+ started=true;park(false);user.set(1.06,0,11.38);yaw=0;
+ mailRead=true;hasKey=hatchOpen=fate.home25>=3;
  if(hasKey){hatchAngle=1.8;hatch.rotation.y=-1.8;spare.visible=false}
  if(fate.home25>=4){opened=true;doorAngle=hinge.rotation.y=PI/2;user.set(2,0,-4.9)}
  $('reset').hidden=false;return
@@ -287,7 +288,7 @@ function sequence(lines,finish){
 }
 function salihTalk(){
  let heard=chapter!==5;
- dialogueShot(-1.76,1.53,21.86,-3.45,1.05,20);
+ dialogueShot(-2.36,1.48,21.17,-3.45,1.29,20);
  const finish=()=>{if(chapter===5)recordStage(2);endTalk();yaw=PI;pitch=0};
  function ask(){
  say('Salih','Şu iki kemeri görüyor musun? Çocukken koyunları orada sulardık.',[
@@ -375,7 +376,7 @@ function scan(){
  if(zone)lateItems(item);else if(valley){
  valleyScan(item);
  if(chapter===3)item(1.9,12,3.45,'Kantara git',()=>Bridge26.depart(true));
- if(chapter!==3)item(1.9,12,3.45,chapter===4?'Fotoğrafı göster':'Çınar’la konuş',carTalk)
+ if(chapter!==3)item(1.9,12,3.45,chapter===4?'Arabaya bin':'Çınar’la konuş',chapter===4?()=>Bridge26.depart(true):carTalk)
  }else{
  item(2.68,10,3.17,done&&found25()?'Çınar’a dön':'Çınar’la konuş',wait25);
  if(!indoor)item(-2.48,1.1,1.57,'Salıncağa bak',swing25);
@@ -384,12 +385,12 @@ function scan(){
  item(4.9,-7.92,1.87,'Kırmızı defterlere bak',records25)
  }
  if(!indoor){
- if(user.z>4.35)item(2.5,4.52,1.9,mailRead?'Mektubu tekrar oku':'Zarfı aç',()=>openMail(0));
+ 
  if(mailRead&&!hasKey&&user.z<-.53){
   if(!hatchOpen)item(-4.8,-.38,1.48,'Gizli bölmeyi aç',()=>{hatchOpen=true});
   else if(hatchAngle>1.38)item(-4.8,-.38,1.48,'Anahtarı al',()=>{hasKey=true;remember('home25',3);spare.visible=false;renderer.shadowMap.needsUpdate=true;toast('Yedek anahtar alındı.')});
  }
- if(!opened)item(2,-2.8,1.95,hasKey?'Kapıyı aç':'Kapıyı dene',()=>{if(hasKey){opened=true;remember('home25',4)}else toast(mailRead?'Annem anahtarın yerini mektuba yazmıştı.':'Kilitli. Annem posta kutusuna bir şey bırakacaktı.')})
+ if(!opened)item(2,-2.8,1.95,hasKey?'Kapıyı aç':'Kapıyı dene',()=>{if(hasKey){opened=true;remember('home25',4)}else toast('Anahtar çınardaki kuş evinin altındaydı.')})
  }else{
  
  if(!unlocked||lidAngle>1.2)item(2,-7.52,1.95,!unlocked?'Sandığa yaklaş':done?'Mektubu tekrar oku':'Zarfı al',!unlocked?inspect:()=>openMail(1));
@@ -397,7 +398,7 @@ function scan(){
  }
  near=items.sort((a,b)=>a.d-b.d)[0];$('use').hidden=!near;if(near)$('use').textContent=(mobile?'':'E  ·  ')+near.label;
  let tag=document.querySelector('#task small'),name=zone===1?'ESKİ KANTAR':zone===2?'BATI GALERİSİ':valley?'KURU DERE':'İLK İZ';if(tag.textContent!==name)tag.textContent=name;
- let g=done?(chapter===3?'Arabaya dön, kantara git.':chapter===4?'Arabaya dön, fotoğrafı Çınar’a göster.':chapter===2?'Örülü kemerdeki izi fotoğrafla.':valley?'Salih’le konuş.':goal25()):unlocked?'Sandıkta bir zarf var.':opened?'Dedenin sandığını aç.':hasKey?'Dedenin evine gir.':mailRead?'Çınarın eve bakan yüzünü incele.':'Bahçe kapısındaki posta kutusuna bak.';
+ let g=done?(chapter===3?'Arabaya dön, kantara git.':chapter===4?'Arabaya dön, fotoğrafı Çınar’a göster.':chapter===2?'Örülü kemerdeki izi fotoğrafla.':valley?'Salih’le konuş.':goal25()):unlocked?'Sandıkta bir zarf var.':opened?'Dedenin sandığını aç.':hasKey?'Dedenin evine gir.':'Çınarın eve bakan yüzünde kuş evini bul.';
  if(zone)g=({6:'Sol raftaki kamyon fişlerini araştır.',7:'Sağdaki sevk defterini incele.',8:'Çınar’la konuş.',9:'Batı tabelalı kirişi incele.',10:'Rayların sonundaki kutuyu bul.'})[chapter];
  if($('goal').textContent!==g)$('goal').textContent=g
 }
@@ -441,6 +442,7 @@ function openAt(x,z){
  if(zone===1)return abs(x)<5.74&&z<10.1&&z> -2.73&&!(x<-3.5&&z>5.05)&&!(abs(z-2.8)<.39&&abs(abs(x)-1.95)<.39);
  if(zone===2)return abs(x)<2.03&&z<9.48&&z>(chapter===9?2.48:-6.24);
  if(abs(x-sedan.position.x)<1.16&&abs(z-sedan.position.z)<2.43)return false;
+ if(valley&&abs(x-(4.27+.87*sin(z*.42)))<.54&&(z<18.69||z>20.18))return false;
  if(valley)return abs(x)<6.75&&z>7&&z<30.2&&!creekBlocks.some(b=>x>b[0]&&x<b[1]&&z>b[2]&&z<b[3]);
  if(doorAngle<1.4&&abs(z+3)<.36&&abs(x-2)<.96)return false;
  if(doorAngle>=1.4&&abs(x-1.21)<.35&&z<-2.75&&z>-4.85)return false;
@@ -469,7 +471,7 @@ function render(now){
  }
  if(started){cam.position.set(user.x,1.61+user.y+height(user.x,user.z)+sin(step)*.032*walk,user.z);cam.rotation.set(pitch,yaw,.006*cos(step*.5)*walk,'YXZ')}
  else{cam.position.set(-4.1+.26*sin(time*.16),1.67,13.1);cam.lookAt(-1.95,2.48,0)}
- flock.forEach((h,i)=>h.rotation.x=.62+.58*sin(time*1.7+i));shepherd.scale.y=1+.003*sin(time*2);breeze.value=time;sky.position.copy(cam.position);swing.rotation.x=.105*sin(time*1.8);dust.rotation.y=time*.023;dust.position.y=sin(time*.45);
+ flock.forEach((h,i)=>{h.rotation.x=.51+.72*sin(time*(.62+i*.057)+i*1.7);h.rotation.y=.24*sin(time*.85+i);h.parent.rotation.z=.014*sin(time*1.37+i)});shepherd.scale.y=1+.003*sin(time*2);breeze.value=time;sky.position.copy(cam.position);swing.rotation.x=.105*sin(time*1.8);dust.rotation.y=time*.023;dust.position.y=sin(time*.45);
  torch.position.copy(cam.position);torch.target.position.copy(cam.position).add(cam.getWorldDirection(V()));torch.intensity=lit?(zone===2?125:52):0;
  GocukCast.render(cam);requestAnimationFrame(render)
 }
@@ -525,7 +527,7 @@ function roadOptions(f,k){
  ])
 }
 function salihIntro(){
- dialogueShot(-1.76,1.53,21.86,-3.45,1.05,20);
+ dialogueShot(-2.36,1.48,21.17,-3.45,1.29,20);
  if(fate.salih)return salihTalk();
  if(fate.witness25&&!fate.statement25)return decide('Salih','Tamer’in defteri o. Nereden buldun sen onu?','statement25',[
  ['İfadeyi göster.','show',()=>sequence([['Alperen','Siz aşağı inmişsiniz. Tutanakta neden yazmıyor?'],['Salih','Ben anlattım. Kâğıda sürünün geçtiği yolu çizdiler. Benim indiğim yeri kimse sormadı.']],salihIntro)],
@@ -536,26 +538,13 @@ function salihIntro(){
  ['Bunca yıl niye sustun?','press',()=>sequence([['Salih','Bir de sen sorguya çekme beni. Bildiğimi o gün de anlattım. Şoförün yüzünü görmedim işte.']],salihTalk)]
  ])
 }
-function afterPhoto(){
- carView();
- const hid=fate.reply==='shut'||fate.road==='hide'&&fate.reply!=='share';
- const next=()=>sequence([
- ['Çınar','Şuna bak. Babamın eski haritasında buradan tek bir yol çıkıyor. Tam şurada bir kantar var.'],
- ['Alperen','Kamyonu tarttılarsa plakası da kayıtlıdır.'],
- ['Çınar','Sabah orada olalım.']
- ],()=>{recordStage(3);endTalk();toast('Gün doğarken  ·  Arabayla kantara git.')});
- decide('Çınar',hid?'Fotoğrafı alırken mektup cebinden düştü. “Önemli bir şey yok” demiştin. Neden sakladın?':fate.arrival==='stay'?'Evin önünde benden kalmamı istedin. Şimdi de buradayım. Salih ne söyledi?':'Elleri titriyordu adamın. Anlattıklarından ne çıkardın?','photo',[
- [hid?'Özür dile ve anlat':'Vuruşları anlat','trust',()=>sequence([['Alperen',hid?'Korktum. Sana söylersem gerçek olacak sandım. Salih de aynı sesi duymuş.':'İki kısa, bir uzun. Bunu yalnız biz bilirdik. Bir kamyon durmuş o sabah.'],['Çınar','O zaman şoförü bulalım. Birlikte.']],next)],
- ['Sadece kamyonu anlat','cold',()=>sequence([['Alperen','Bir kamyon geçmiş. Gerisini ben hallederim.'],['Çınar','Bana ne zaman ihtiyacın olsa varım. Ama beni böyle dışarıda bırakman zoruma gidiyor.']],next)]
- ])
-}
 function switchZone(z){
  zone=z;valley=false;highway.visible=village.visible=ravine.visible=grass.visible=peb.visible=false;
  depot.visible=z===1;gallery.visible=z===2;friend9.visible=true;family.visible=false;
- sedan.visible=rangeObj.visible=sky.visible=z===1;floor.visible=true;
+ rangeObj.visible=false;sedan.visible=sky.visible=z===1;floor.visible=true;
  scene.fog.density=z===1?.033:.065;scene.fog.color.set(z===1?0xe4cdaf:0x151415);
  ambient9.intensity=z===1?1.36:.48;sun.intensity=z===1?2.75:0;
- sedan.position.set(-4.69,-.025,7.62);sedan.rotation.y=PI;driver.visible=false;
+ sedan.position.set(-4.69,-.025,7.62);sedan.rotation.y=0;driver.visible=false;floor.visible=z!==1;
  user.set(0,0,z===1?9.4:8.5);friend9.position.set(z===1?1.15:1.39,0,z===1?-1.4:-5.51);friend9.rotation.y=-.3;
  yaw=pitch=walk=fall=0;lit=z===2;$('flash').classList.toggle('active',lit);
  renderer.shadowMap.needsUpdate=true;falling.position.y=8
@@ -563,7 +552,7 @@ function switchZone(z){
 function travel(z){Bridge26.transfer(()=>{travelNow26(z);begin()})}
 function travelNow26(z){
  switchZone(z);recordStage(z===1?6:9);
- toast(z===1?'Ertesi sabah  ·  Eski kantar':'Batı galerisi  ·  Fener açık');
+ toast(z===1?'Sanayi sitesi  ·  Eski kantar':'Batı galerisi  ·  Fener açık');
 
 }
 function step9(n){recordStage(n);endTalk()}
@@ -726,5 +715,5 @@ $('replay').onclick=()=>location.reload();
 $('newRun').onclick=()=>$('reset').click();
 
 $('recap26').onclick=()=>Bridge26.open(true);
-loads.push(GocukCast.adult());
+loads.push(GocukCast.adult(),Bridge26.setup27());
 Promise.all(loads).then(()=>{resumeStory();$('recap26').hidden=!(chapter||fate.home25);render(performance.now());$('start').innerHTML=(chapter||fate.home25?'Devam et':'İlk İz’e başla')+' <b>→</b>';$('start').disabled=false;});
