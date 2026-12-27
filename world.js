@@ -566,6 +566,7 @@ for(let [x,z] of [[-5,22],[-4,23],[-5.68,24],[-4.8,25],[4.6,23],[5,24.1]]){
  for(let i of [-1,1]){oval(head,coat,.124*i,.024,.03,.088,.034,.047);for(let j of [-1,1])s.add(post(coat,.115*i,.2,.216*j,.037,.415))}
  block(x,z,.41,.6)
 }
+const prior28=new Set(scene.children);
 const rock=mat(0xc9b297,maps.tuff),brick=mat(0x9c7256,maps.stone);
 for(let i=-6;i<=6;i++){
  let x=i*1.45;add(new T.IcosahedronGeometry(1,2),rock,x,1,34.6+R(-.5,.5),2.65,R(3.4,6.1),2.42).rotation.z=.31*sin(i);
@@ -588,14 +589,14 @@ for(let x of [-2.8,2.8]){
  box(brick,x+dx,.13+j*.29,30.948+R(-.022,.022),.427,.277,.22)}
  const mark=painted(g=>{
  g.clearRect(0,0,768,480);g.strokeStyle='#731b0d';g.lineWidth=21;g.beginPath();g.moveTo(95,94);g.lineTo(323,389);g.moveTo(303,69);g.lineTo(82,365);g.stroke();g.fillStyle='#691907';g.font='italic bold 155px Georgia';g.fillText('89',369,312)
- });mark.transparent=true;mark.depthWrite=false;surface(mark,x,1.29,30.78,.8,.5,PI,false)
+ });mark.transparent=true;mark.depthWrite=false;mark.emissiveMap=mark.map;mark.emissive.setRGB(.85,.3,.15);mark.side=T.DoubleSide;surface(mark,x,1.29,30.759,1.05,.67,PI,false)
  }else{
  for(let i=-4;i<=4;i++)post(iron,x+i*.21,1,30.775,.025,2.1);
  box(stone,x,.17,30.18,2.45,.39,.26);block(x,30.18,2.45,.26);
  for(let i of [-1,1])box(stone,x+i*1.1,.17,30.6,.25,.39,.72)
  }
 }
-block(0,31,14,.99);
+for(let child of scene.children)if(!prior28.has(child))child.position.z+=50;
 }
 
 

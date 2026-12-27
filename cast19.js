@@ -97,10 +97,7 @@ const GocukCast=(()=>{
    obj.visible=kind!=='seat'||lens.position.distanceTo(p.getWorldPosition(V()))>.69;
    if(!obj.visible)continue;
    anim.setTime(t+p.position.x);Motion20.express(grown.find(a=>a.obj===obj),t);
-   if(p===shepherd){
-    b.Head.rotation.y+=.14*sin(t*.8);b.Spine.rotation.x=.09;
-    reach(b.LeftUpperArm,b.LeftLowerArm,b.LeftHand,p.localToWorld(V(.29,1.18,.27)),p.localToWorld(V(.42,.87,.01)))
-   }
+   if(p===shepherd)p.userData.pose28?.(t);
    if(kind==='memory'){b.Head.rotation.x=.13;b.Head.rotation.y=p.position.x<-3?.38:-.27}
    if(kind==='door'){b.Head.rotation.y=.19;b.RightLowerArm.rotation.x=-.59;b.RightUpperArm.rotation.x=-.19}
    if(kind==='driver'||kind==='seat'){

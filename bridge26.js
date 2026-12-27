@@ -82,23 +82,127 @@ const Bridge26=(()=>{
    }
    batch(body)
   }
-  let river=mat(0x4f9189);river.roughness=.22;river.metalness=.29;
-  for(let j=0;j<60;j++){
-   let z=7+.38*j,x=4.27+.87*sin(z*.42),w=.99+.24*cos(j*.54);
-   b(river,x,-.018,z,w,.019,.47).rotation.y=.31*cos(z*.42);
-   for(let i of [-1,1])b(rust,x+i*w*.53,.005,z,.16,.085+.06*sin(j),.23,rock);
-   if(j%4===1)b(white,x,.001,z,.024,.002,.067)
+  let seed=381,rand=()=>((seed=seed*16807%2147483647)/2147483647),span=(a,b)=>mix(a,b,rand());
+  const curve=z=>1.68*sin((z-24)*.128)*smooth((z-24)/10)*smooth((80-z)/9);
+  const bed=new T.PlaneGeometry(76,112,152,224).rotateX(-PI/2),pos=bed.attributes.position,colors=[];
+  for(let i=0;i<pos.count;i++){
+   let z=pos.getZ(i)+56,x=pos.getX(i),u=abs(x-curve(z)),edge=smooth((u-2.38-.31*sin(z*.79))/1.3)*smooth((z-14)/4);
+   let y=-.019+edge*(.036+.019*sin(x*3+z))+max(0,u-6.1)*(.31+.16*cos(z*.29+x));
+   pos.setXYZ(i,x,y,z);colors.push(...new T.Color(0xffe5bd).lerp(new T.Color(0x959b52),edge).multiplyScalar(span(.8,1.09)).toArray())
   }
-  for(let j=0;j<8;j++)b(wood,4.09,.116,18.9+j*.184,2.8,.11,.169);
-  for(let i=0;i<4;i++){let x=-5.7+i*1.43;b(rust,x,.26,16,.98,1.89+.34*cos(i),1.26,rock);block27(x,16,1.91,2.3)}
-  for(let i=0;i<3;i++){let x=1.13+i*1.29;b(rust,x,.44,24,1.28,2.56-.23*i,1.18,rock);block27(x,24,2.04,2.1)}
-  for(let i=0;i<16;i++){
-   let z=10+1.37*i,x=i%3?6:-6.5;
-   b(wood,x,1.26,z,.128,2.52,.121);
-   for(let j=0;j<7;j++)b(i%2?teal:mat(0x85813a),x+.51*cos(j),2.66+.64*sin(j),z+.38*sin(j*2),.62,.82,.7,rock)
+  paint(bed,colors);b(rust,0,-.37,-78,172,.61,158);
+  for(let i=0;i<19;i++){let x=i%2?1:-1;b(rust,x*(16+6*sin(i)),0,-6*i,6,4+4*cos(i),8,rock)}
+  let ground=new T.Mesh(bed,new T.MeshStandardMaterial({map:mud,vertexColors:true,bumpMap:mud,bumpScale:.055}));ground.receiveShadow=true;bank.add(ground);
+  // Broken alluvial clay and gravel, confined to the meandering channel.
+  let crack=painted(c=>{
+   c.clearRect(0,0,512,512);let points=Array.from({length:123},()=>[rand()*512,rand()*512]);
+   let pic=c.createImageData(512,512);
+   for(let y=0;y<512;y++)for(let x=0;x<512;x++){
+    let u=x+1.4*sin(y*.39)+.6*sin(x*.7+y),v=y+1.7*sin(x*.19),a=1e6,b=a;
+    for(let p of points){let i=abs(p[0]-u),j=abs(p[1]-v),d=min(i,512-i)**2+min(j,512-j)**2;if(d<a){b=a;a=d}else if(d<b)b=d}
+    let idx=4*(512*y+x);pic.data.set([86,51,29,clamp(1-(Math.sqrt(b)-Math.sqrt(a))/2.3,0,1)*span(34,138)],idx)
+   }c.putImageData(pic,0,0)
+  },512,512);crack.transparent=true;crack.depthWrite=false;crack.map.wrapS=crack.map.wrapT=T.RepeatWrapping;crack.map.repeat.set(1,22);
+  let ribbon=new T.PlaneGeometry(4,64,4,128).rotateX(-PI/2),att=ribbon.attributes.position;
+  for(let i=0;i<att.count;i++){let z=att.getZ(i)+47;att.setXYZ(i,att.getX(i)*(.89+.13*sin(.52*z))+curve(z),-.015,z)}
+  let clay=new T.Mesh(ribbon,crack);clay.castShadow=false;bank.add(clay);
+  let pebbles=[rust,grey,cream,stone],patch=new T.InstancedMesh(grass.geometry,fieldMat,5400),o=new T.Object3D();
+  function grassAt(i,x,y,z,h){o.position.set(x,y+h*.43,z);o.rotation.set(0,rand()*6,0);o.scale.set(.49,h,1);o.updateMatrix();patch.setMatrixAt(i,o.matrix);patch.setColorAt(i,new T.Color().setHSL(span(.14,.22),.52,span(.26,.52)))}
+  for(let i=0;i<5400;i++){
+   let z=span(15,81),x=curve(z)+(i%2?1:-1)*span(3.24,6.18);
+   if(Math.hypot(x+3.45,z-20)<1.05)x-=1.8;
+   grassAt(i,x,.016,z,span(.15,.48));
+   if(i<2300){let r=span(.014,.099),u=span(.28,3.15);b(pebbles[i%4],curve(z)+(i%2?1:-1)*u,-.014,z,r,r*.54,r*.8,blob).rotation.y=rand()*PI}
   }
-  sign27(bank,'KURU DERE   ↖',-.62,1.15,15.77,1.67,.36,'#6e4b32',PI);b(wood,-.62,.56,15.89,.1,1.16,.11);
+  patch.receiveShadow=true;bank.add(patch);
+  let pool=new T.MeshPhongMaterial({color:0x617568,specular:0xe2e3d1,shininess:45});
+  for(let [x,z] of [[3,19],[-3,24],[3.78,29],[-4,57],[2.6,75]]){
+   egg(bank,pool,x,.019,z,.78,.012,1.17);egg(bank,pool,x+.29,.019,z+.73,.56,.012,.7);
+   for(let j=0;j<26;j++){let a=rand()*6.28,r=span(.04,.17);b(pebbles[j%4],x+.79*cos(a),.012,z+1.17*sin(a),r,r*.55,r*.76,rock)}
+  }
+  creekBlocks.length=0;block27(-3.77,19.79,1.66,1.46);
+  let mudShade=mat(0x665630);flock.forEach((h,i)=>{let [x,z,a]=[[3.12,17.72,0],[-3.1,22.74,0],[4.58,21.39,-.3],[-5,25,.6],[4.82,26,.3],[-4.8,17.1,.6]][i];h.parent.position.set(x,.028,z);h.parent.rotation.y=a;block27(x,z,.8,1.01);egg(bank,mudShade,x,.042,z,.32,.013,.52)});
+  let crown=new T.InstancedMesh(foliage.geometry,leafMaterial,1180),n=0;
+  shape(bank,bark,-3.94,1.72,19.61,1,1,1,stem);
+  for(let j=0;j<10;j++){
+   let a=j*2.4,x=-3.94+2.04*cos(a),z=19.61+2.04*sin(a),y=span(3.35,4.79);
+   rods(bank,bark,[-3.94,2.1,19.61],[x,y,z],.115);
+   for(let k=0;k<118;k++){
+    o.position.set(x+span(-1.62,1.62),y+span(-.61,1.28),z+span(-1.64,1.64));o.rotation.set(rand()*3,rand()*6,rand()*3);o.scale.setScalar(span(.66,1.22));o.updateMatrix();crown.setMatrixAt(n,o.matrix);crown.setColorAt(n++,new T.Color().setHSL(span(.103,.22),.67,span(.24,.49)))
+   }
+  }
+  crown.castShadow=true;bank.add(crown);
+  b(rust,-3.5,.16,19.97,.53,.32,.51,rock);
+  for(let j=0;j<50;j++){let z=span(27,89),x=(j%2?1:-1)*span(12,19);b(rust,x,.8,z,span(3,5),span(3,10),span(3,6),rock).rotation.z=span(-.48,.47)}
   batch(bank)
+ }
+ let awake28=0,point28=0;
+ function graze28(t){
+  flock.forEach((h,i)=>{
+   let dip=smooth((sin(t*.81+i*2.38)+.86)/.77),body=h.parent;
+   h.position.set(0,.63-.377*dip+.014*sin(5*t+i),.325+.135*dip);
+   h.rotation.set(.13+1.04*dip+.046*sin(t*4+i),.18*sin(t*.7+i),.04*cos(t+i));
+   body.rotation.x=.065*dip;body.rotation.z=.016*sin(2*t+i)
+  })
+ }
+ function salPose28(a,t){
+  let {b,obj,p}=a,l=1-awake28;
+  a.expression.z=Math.max(l,a.expression.z);obj.position.y=-.436*l;obj.position.z=.18*l;
+  b.Spine.rotation.x=.09+.25*l+.15*sin(PI*l);b.Head.rotation.x=.49*l+.035*sin(t*1.75);
+  b.Head.rotation.y=.11*sin(t*.74)-.24*point28;
+  for(let k of ['Left','Right']){
+   b[k+'UpperLeg'].rotation.x=-1.48*l;b[k+'LowerLeg'].rotation.x=1.44*l;
+   b[k+'UpperArm'].rotation.x=-.5*l;b[k+'LowerArm'].rotation.x=-.38-.37*l
+  }
+  reach27(a,'Left',p.localToWorld(V(.29,1.18-.39*l,.27)));
+  if(!a.finger){
+   let f=a.finger=group(p);egg(f,flesh28,0,0,.038,.042,.027,.055);
+   egg(f,flesh28,-.019,.012,.113,.01,.01,.059);
+   for(let i=0;i<3;i++)egg(f,flesh28,i*.016,-.013,.084,.011,.018,.021)
+  }
+  a.finger.visible=point28>.02;b.RightHand.scale.setScalar(point28>.02?.2:1);
+  if(a.finger.visible){
+   let target=p.localToWorld(V(-.258,.87+.536*point28,.14+.55*point28));
+   reach27(a,'Right',target);a.finger.position.copy(p.worldToLocal(b.RightHand.getWorldPosition(V())));a.finger.lookAt(2.8,1.3,80)
+  }
+ }
+ function wake28(){
+  start((t,dt)=>{
+   awake28=smooth((t-1.4)/2.1);graze28(time+t);
+   line('KURU DERE',t<2?'Alperen':'Salih',t<2?'Salih amca… Sesimi duyuyor musun?':'Ha… Dalmışım. Kim o?');
+   lens(-1.67,1.36+.28*awake28,21.58,-3.45,1.02+.38*awake28,20,42);
+   GocukCast.render(cam);if(t>4.4)skip()
+  },()=>{awake28=1;salihIntro()})
+ }
+ function trail28(back,t,origin){
+  let pt=back?[[origin.x,origin.z],[1.12,74],[-1.02,59],[.72,40],[0,23],[.27,15],[.28,12.13]]:
+   [[origin.x,origin.z],[-1.46,22],[.72,40],[-1.02,59],[1.12,74],[2.8,78]];
+  let duration=back?41:37;
+  let actorP=path27(scene,'a',pt,t/duration,back?PI/2:0,t);
+  let {x,z}=actorP.position,dir=back?-1:1;
+  if(t<11)lens(x+1.08,1.72,z-dir*3.24,x,1.12,z+dir*1.6,52);
+  else if(t<22)lens(-4.52,2.22,z+dir*2.7,x,.99,z,38);
+  else if(t<duration-5)lens(x-1.3,2.23,z-dir*4.37,x,1.25,z+dir*2.9,52);
+  else if(back)lens(-2.46,1.72,9.07,1.1,1.08,z,60);
+  else lens(x+.74,1.64,z-2.28,2.8,1.3,80.78,53);
+  graze28(time+t);sky.position.copy(cam.position);GocukCast.render(cam)
+ }
+ function toArch28(){
+  dialogue=false;$('lines').hidden=true;let origin=user.clone(),ok=!!actors.a;
+  start((t,dt)=>{
+   if(!ok){job.time=0;return}
+   if(t<7){
+    point28=smooth(t/1.35);shepherd.rotation.y=.79-.73*point28;
+    line('KURU DERE','Salih','Şu ilerdeki iki kemer var ya… Soldakini ördüler. Dedenin işareti orada.');
+    if(t<2.5)lens(-1.52,1.57,21.37,-3.44,1.32,20.52,46);
+    else {let q=smooth((t-2.54)/3.83);lens(-2.98,1.64+.51*q,19.26,.4+2.4*q,1.48,80.8,56-50*q)}
+    graze28(time+t);sky.position.copy(cam.position);GocukCast.render(cam)
+   }else{
+    point28=0;line('KURU DERE','','');trail28(false,t-7,origin)
+   }
+   veil.style.opacity=smooth((t-6.4)/.58)*(1-smooth((t-7)/.65));if(t>44)skip()
+  },()=>{point28=0;shepherd.rotation.y=.79;recordStage(2);user.set(2.8,0,78);yaw=PI;pitch=-.12;begin()});
+  let token=job;prepare().then(()=>ok=true).catch(()=>{if(job===token)skip()})
  }
  function block27(x,z,w,d){creekBlocks.push([x-w/2,x+w/2,z-d/2,z+d/2])}
  function workshop(g,x,z,title,angle=0){
@@ -131,8 +235,24 @@ const Bridge26=(()=>{
  }
  function road27(parent,kind){
   let g=group(parent),b=(...p)=>shape(g,...p),city=kind==='city',end=kind==='industry',tx=end?-34:0;
-  b(asphalt,tx-3,-.083,100,city?11:19,.164,600);
-  for(let i=-20;i<78;i++){
+  b(asphalt,tx-3,-.083,-80,city?11:19,.164,1040);
+  if(!city){
+   let sage=mat(0x757c42,maps.plaster),olive=mat(0x465634);
+   b(sage,tx,-.204,-378,490,.35,465);
+   for(let j=0;j<89;j++){
+    let z=-6*j;
+    b(white,tx+1.91,.012,z,.12,.016,6);
+    for(let i of [-1,1]){
+     let x=tx+(i===1?3.76:-11.64);
+     b(steel,x,.57,z,.135,.24,6);b(steel,x,.31,z,.087,.61,.096);
+     b(white,x-i*.072,.64,z,.04,.082,.25);
+     b(olive,x+i*(3+sin(j)*.86),.1,z,1.8,.65+.52*sin(j*3),3.8,rock);
+     if(j%2){let u=x+i*(9+5*sin(j*5));b(wood,u,1.9,z,.19,4,.19);b(sage,u,3.1,z,1.49,2.53+.6*sin(j),1.4,rock)}
+     if(j%5===0)b(rust,x+32*i,0,z,17,9+5*cos(j),28,rock)
+    }
+   }
+  }
+  for(let i=city?-20:-83;i<78;i++){
    let z=-56+i*6;b(white,tx-1.8,.006,z,.116,.012,3);
    if(!city){b(white,tx-9,.006,z,.116,.012,3);b(steel,tx-5.6,.29,z,.36,.58,6)}
    if(i%3===0){b(steel,tx-5.6,3.16,z,.081,6.32,.081);b(steel,tx-4.68,6.3,z,2,.088,.093);b(bulb,tx-3.73,6.2,z,.56,.1,.3)}
@@ -228,7 +348,7 @@ const Bridge26=(()=>{
  async function setup27(){
   creekSet();road27(depot,'industry');mail.visible=false;
   let a=await GocukCast.attach(shepherd,'Tamer_1989','walk',1.7);costume(a,'sal');shepherd.rotation.y=.79;
-  a.shepherd=true;
+  a.shepherd=true;shepherd.userData.pose28=t=>salPose28(a,t);
  }
  function reach27(a,side,target){
   let b=a.b,x=side==='Left'?1:-1;
@@ -286,9 +406,10 @@ const Bridge26=(()=>{
   const a=actors[k],b=a.b;
   a.shade.visible=false;
   if(rear){
-   p.position.set(.68,.93,.81);p.rotation.set(0,0,PI/2);
-   a.obj.scale.setScalar(.845);b.Head.rotation.x=.16;b.Head.rotation.y=-.52;
-   for(let side of ['Left','Right']){b[side+'UpperLeg'].rotation.x=-.44;b[side+'LowerLeg'].rotation.x=.94;b[side+'UpperArm'].rotation.x=-.35;b[side+'LowerArm'].rotation.x=-1.16}
+   p.position.set(.558,.939+.005*sin(t*1.7),.876);p.rotation.set(.02,PI,1.53,"ZXY");
+   a.obj.scale.setScalar(.824);b.Head.rotation.x=.24;b.Head.rotation.y=-.78;b.Spine.rotation.x=.18;
+   b.Chest.rotation.y=-.14;a.expression.z=1;
+   for(let side of ['Left','Right']){let l=side==='Left';b[side+'UpperLeg'].rotation.x=l?-.96:-.74;b[side+'LowerLeg'].rotation.x=l?1.53:1.2;b[side+'UpperArm'].rotation.x=l?-.63:-.19;b[side+'LowerArm'].rotation.x=l?-1.14:-1.02}
   }else{
    a.obj.scale.setScalar(.904);
    for(let side of ['Left','Right']){
@@ -302,7 +423,20 @@ const Bridge26=(()=>{
   let side=seat===0?-1:1,rear=seat===2,d=rear?rear27:doors26[seat],q=smooth((time-.63)/1.22),blend=out?1-q:q;
   let open=smooth(time/.68)*(1-smooth((time-1.86)/.79));
   d.rotation.y=side*open*1.19;
-  if(blend>.83)return seat27(k,seat,time);
+  if(blend>.83){
+   seat27(k,seat,time);
+   if(rear){
+    let a=actors[k],q=smooth((time-1.54)/1.48),f=out?1-smooth(time/1.59):q;
+    a.p.rotation.z=1.53*f;a.p.position.x=mix(.435,.558,f);
+    a.p.position.y=mix(.036,.939,f)-.141*sin(PI*f);
+    a.b.Spine.rotation.x=.18+.29*(1-f);
+    for(let side of ['Left','Right']){
+     let b=a.b;b[side+'UpperLeg'].rotation.x=mix(-1.48,b[side+'UpperLeg'].rotation.x,f);
+    }
+    a.expression.z=out?0:f;
+   }
+   return
+  }
   let pos=sedan.localToWorld(V(side*(1.62-blend*1.19),-.33*blend,rear?.92:0));
   let p=actor(root,k,...pos.toArray(),sedan.rotation.y-side*(PI/2+1.57*blend),time);
   let a=actors[k],b=a.b;b.Spine.rotation.x=.46*open;b.Head.rotation.x=.22*open;
@@ -342,15 +476,37 @@ const Bridge26=(()=>{
    let lathe=new T.LatheGeometry([[0,0],[.03,0],[.034,.028],[.026,.063],[.034,.095],[.036,.103]].map(a=>new T.Vector2(...a)),20);
    let glass=new T.MeshPhongMaterial({color:0xffefcc,transparent:true,opacity:.3,side:T.DoubleSide,depthWrite:false});
    shape(cup,glass,0,0,0,1,1,1,lathe);
-   egg(cup,white,0,-.005,0,.071,.009,.071);let tea=shape(cup,mat(0x8d310b),0,.006,0,.96,.86,.96,lathe);
+   let plate=egg(rack,white,0,-.005,0,.071,.009,.071);let tea=shape(cup,mat(0x8d310b),0,.006,0,.96,.86,.96,lathe);
    egg(cup,mat(0x832505),0,.092,0,.031,.003,.031);
    let tip=egg(cig,amber,0,0,.067,.005,.005,.005);
    rods(cig,white,[0,0,-.015],[0,0,.067],.0046);rods(cig,brown,[0,0,-.034],[0,0,-.015],.0047);
    let puff=group(rack),mist=new T.MeshBasicMaterial({color:0xece9dd,transparent:true,opacity:.09,depthWrite:false});
    for(let j=0;j<8;j++)egg(puff,mist,.014*sin(j*1.7),j*.025,0,.008+j*.002,.024,.012);
-   cups.push({cup,tea});smokes.push({cig,tip,puff})
+   cups.push({cup,tea,plate});smokes.push({cig,tip,puff})
   }
   return {rack,cups,smokes,lighter,flame}
+ }
+ const flesh28=mat(0xc08b6a);
+ function grip28(a,side,pt,kind){
+  // Model hands are rigid. Substitute a curled grasp at the wrist during contact.
+  let right=side==='Right',sg=right?-1:1,w=a.b[side+'Hand'],p=a.p;
+  let offset=V(sg*.049,-.033,-.109).applyQuaternion(p.quaternion);
+  let goal=pt.clone().add(offset);
+  reach27(a,side,goal);w.scale.setScalar(.12);
+  let root=a[kind+side];
+  if(!root){
+   root=a[kind+side]=group(p);(a.grips??=[]).push(root);
+   egg(root,flesh28,sg*.048,-.014,-.055,.026,.041,.068).rotation.x=-.27;
+   for(let j=0;j<4;j++){
+    let y=.024-j*.017,x=sg*.047,z=kind==='pinch'&&j<2?.015:-.008;
+    let chain=[V(x,y,-.044),V(x,y,z),V(x*.59,y,z+.031),V(kind==='pinch'&&j<2?-.014*sg:.002*sg,y,z+.035)];
+    if(kind==='pinch'&&j<2)chain=[V(x,y,-.044),V(.023*sg,y,-.018),V(-.008*sg,y,.002),V(-.029*sg,y,.012)];
+    shape(root,flesh28,0,0,0,1,1,1,new T.TubeGeometry(new T.CatmullRomCurve3(chain),9,.009,6));
+    egg(root,flesh28,...chain[3].toArray(),.009,.009,.009)
+   }
+   shape(root,flesh28,0,0,0,1,1,1,new T.TubeGeometry(new T.CatmullRomCurve3([V(.044*sg,.003,-.07),V(0,.021,-.053),V(-.032*sg,.014,-.017)]),9,.013,7))
+  }
+  root.visible=true;let pos=w.getWorldPosition(V()).sub(offset);root.position.copy(p.worldToLocal(pos.clone()));return pos
  }
  function tea27(s,t){
   let {rack,cups,smokes,lighter,flame}=table27; rack.visible=t>=3&&t<=63;
@@ -363,7 +519,7 @@ const Bridge26=(()=>{
     lens(13.7,2.02,29.1,12,1,23,60)
    }else{
     door27(s,'c',2,back-7,false);door27(s,'a',0,back-7,false);
-    if(back>10)localLens([1.73,1.28,.82],[0,1,.83],46);else lens(13.73,1.61,26.81,10,1,24,52)
+    if(back>10)localLens([.042,1.3,.54],[-.51,.973,.88],65);else lens(13.73,1.61,26.81,10,1,24,52)
    }
    return
   }
@@ -371,36 +527,40 @@ const Bridge26=(()=>{
   let c=t<12?path27(s,'c',[[8.38,24],[8.32,21.05],[13,20.61],[19.37,22.87]],(t-3)/8.9,PI/2,t):
     path27(s,'c',[[19.37,22.87],[18.2,21.3],[16.27,21.4]],(t-12)/3.7,0,t);
   for(let i of [0,1]){
-   let a=actors[i?'c':'a'],{cup,tea}=cups[i],{cig,tip,puff}=smokes[i];
-   let sip=t>29&&t<58?smooth((cos((t-33-i*3)*.79)-.32)/.65):0,at=t>17,hold=t>=12&&t<60;
-   cup.visible=t>=12;
-   let mouth=a.p.localToWorld(V(0,1.57,.155));
-   if(hold){
-    let owner=i||!at?actors.c:actors.a,side=!i&&!at?'Right':'Left';
-    let pt=owner.p.localToWorld(V(side==='Right'?-.21:.19,1.04,.316));
-    if(!i&&t>21&&t<30)pt.lerp(V(16.46,1.024,22.26),smooth(t-21)*(1-smooth(t-29)));
-    if(at)pt.lerp(mouth.clone().add(V(0,-.073,0)),sip);
-    if(i||t<22||t>29)reach27(owner,side,pt);cup.position.copy(pt);cup.rotation.x=(i?-1:1)*sip*.79;
-    if(!i&&t>=15&&t<17)reach27(a,'Left',pt)
-   }else cup.position.set(16.46,1.024,i?21.72:22.26);
-   tea.scale.y=max(.045,.86*(1-smooth((t-28)/31)));cup.children[3].position.y=.006+tea.scale.y*.1;
+   let a=actors[i?'c':'a'],{cup,tea,plate}=cups[i],{cig,tip,puff}=smokes[i],sg=i?1:-1;
+   let mouth=a.b.Head.getWorldPosition(V()).add(V(0,.054,.119).applyQuaternion(a.p.quaternion));
+   let sip=t>30&&t<58?smooth((cos((t-33-i*3)*.55)-.38)/.57):0;
+   cup.visible=plate.visible=t>=12;
+   let base=V(16.51,1.025,i?21.79:22.29);
+   if(t>=12&&t<16.9){
+    let owner=actors.c,side=i?'Left':'Right',pt=owner.p.localToWorld(V(i?.19:-.19,1.13,.31));
+    pt.lerp(base.clone().add(V(0,.058,0)),smooth((t-15.55)/1.35));
+    base=grip28(owner,side,pt,'glass').add(V(0,-.058,0))
+   }
+   plate.position.copy(base);cup.position.copy(base);cup.rotation.x=0;
+   if(sip>.001){
+    let pt=base.clone().add(V(0,.054,0)).lerp(mouth.clone().add(V(0,-.049,sg*.034)),sip);
+    cup.position.copy(grip28(a,'Left',pt,'glass')).add(V(0,-.054,sg*.028*sip));cup.rotation.x=-sg*.51*sip
+   }
+   tea.scale.y=max(.04,.86*(1-smooth((t-30)/28)));cup.children[2].position.y=.006+tea.scale.y*.1;
    let smoke=t>(i?22:8)&&t<59,on=t>(i?27:9.5);
    cig.visible=smoke;puff.visible=smoke&&on;tip.visible=on;
    if(smoke){
-    
-    let pt=a.p.localToWorld(V(-.22,1.09,.3)).lerp(mouth,max(1-smooth(t-(i?28:10)),smooth((sin(.56*t+i*3)-.44)/.48)));
-    reach27(a,'Right',pt);cig.position.copy(pt);cig.rotation.y=i?0:PI;
-    puff.position.copy(tip.getWorldPosition(V()));puff.position.x+=.023*sin(4*t);puff.scale.y=.76+.28*cos(2*t)
+    let draw=max(1-smooth(t-(i?28:10)),smooth((sin(.56*t+i*3)-.53)/.41));
+    let pt=a.p.localToWorld(V(-.19,1.22,.31)).lerp(mouth.clone().add(V(0,-.012,.036*sg)),draw);
+    cig.position.copy(grip28(a,'Right',pt,'pinch')).y+=.015;
+    cig.rotation.y=i?0:PI;
+    puff.position.copy(tip.getWorldPosition(V()));puff.position.x+=.017*sin(4*t);puff.scale.y=.62+.24*cos(2*t)
    }
   }
   let spark=t>8&&t<10.5||t>25&&t<28;
-  lighter.visible=spark||t>=23&&t<25;
+  lighter.visible=spark||t>=22&&t<=25;
   if(lighter.visible){
-   let a=t<15?actors.a:actors.c;
-   let pt=spark?a.p.localToWorld(V(.01,1.532,.226)):V(16.12,1.12,21.98);
-   if(t<25)reach27(actors.a,'Left',pt);
-   if(t>=23)reach27(actors.c,'Right',pt);
-   lighter.position.copy(pt);flame.position.copy(pt).y+=.055
+   let a=t<24?actors.a:actors.c;
+   let pt=smokes[t<15?0:1].tip.getWorldPosition(V());pt.y-=.057;
+   if(!spark)pt=V(16.18,1.24,21.99);
+   if(t>22&&t<24.5)reach27(actors.c,'Left',pt);
+   lighter.position.copy(grip28(a,'Left',pt,'lighter'));flame.position.copy(lighter.position).y+=.055
   }
   flame.intensity=spark?.23+.05*sin(t*43):0;
   if(t<7)lens(11.9,2.28,28.6,14,1,22,59);
@@ -447,7 +607,7 @@ const Bridge26=(()=>{
    }else{
     door27(s,'a',1,t-5.2,false);door27(s,'c',0,t-5.2,false);
     if(t<13)localLens([3.31,1.69,-4.3],[0,1,0],46);
-    else if(t<22)localLens([.4,1.26,-.127],[-.43,1.22,-.05],66);
+    else if(t<22)localLens([.12,1.185,-.604],[-.37,1.19,.09],59);
     else {localLens([1.6,2.37,5.3],[0,1,-3],58);veil.style.opacity=smooth((t-27)/.9)}
    }
   }else if(n===19){
@@ -455,7 +615,7 @@ const Bridge26=(()=>{
    steer27(10*smooth(e),24+176*(1-q)**2,-Math.atan2(60*e*(1-e)/.56,max(.01,352*(1-q))),20.7*(1-q),dt,t>3&&t<14);
    seat27('c',0,t);seat27('a',1,t);actors.a.b.Head.rotation.x+=.37*(1-smooth((t-8)/2));
    if(t<9)localLens([-1.6,2.94,6.24],[1,1,-6],54);
-   else if(t<12)localLens([.39,1.24,-.16],[-.4,1.24,-.04],61);
+   else if(t<12)localLens([-.08,1.17,-.58],[.405,1.18,.046],56);
    else lens(16,2.2,20.8,sedan.position.x,1,sedan.position.z,50)
   }else if(n===20){
    steer27(10,24,0,0,dt);tea27(s,t)
@@ -519,15 +679,16 @@ const Bridge26=(()=>{
  }
  function photoDrive(t,dt){
   if(!job.road){
-   job.road=true;ravine.visible=grass.visible=floor.visible=rangeObj.visible=false;highway.visible=true;
-   scene.fog.density=.023;passenger.visible=driver.visible=true;line('KURU DERE  ·  ÇIKIŞ','','');sound(66,40,.066,48);fadeIn()
+   job.road=true;highway.visible=true;
+   scene.fog.density=.023;passenger.visible=driver.visible=true;line('KURU DERE  ·  ÇIKIŞ','','');sound(66,40,.066,48)
   }
   const hidden=fate.reply==='shut'||(fate.road==='hide'&&fate.reply!=='share');
   if(t>=5&&!job.answer)job.delay=(job.delay||0)+dt;
   let d=min(256,t*6.42+24*(1-Math.exp(-(job.delay||0)*.265))*min(1,(40-t)/31));
-  steer27(bend(d),.006*sin(t*13),-Math.atan((bend(d+1)-bend(d-1))/2),6.42,dt);
-  sedan.position.z=-d;
-  localLens([.389,1.235,-.191],t<9||t>18&&t<23?[-.465,1.182,-.097]:[.04,1.21,-4],70);
+  let roadX=u=>mix(-2.52,bend(u-12),smooth(u/12));
+  if(d>12)ravine.visible=false;
+  steer27(roadX(d),12-d,-Math.atan((roadX(d+1)-roadX(d-1))/2),6.42,dt);
+  localLens([.389,1.235,-.191],t>1.5&&t<9||t>18&&t<23?[-.465,1.182,-.097]:[.04,1.21,-4],70);
   let k=Math.floor(t/5),dialog=[
     ['Çınar',hidden?'Mektubu neden sakladın benden? Salih ne söyledi?':'Elleri titriyordu adamın. Salih ne söyledi?'],
     ['Alperen',fate.photo==='cold'?'Bir kamyon geçmiş. Gerisini ben hallederim.':hidden?'Korktum. Sana söylersem gerçek olacak sandım. Salih de aynı sesi duymuş.':'İki kısa, bir uzun. Bunu yalnız biz bilirdik. Bir kamyon durmuş o sabah.'],
@@ -575,7 +736,7 @@ const Bridge26=(()=>{
  function line(place,who,words){$('subtitleLine').style.transform='';
   $('place').style.opacity=place?1:0;$('place').textContent=place;$('speaker').textContent=who;$('subtitleLine').textContent=words
  }
- function skip(){$('subtitleLine').style.transform='';
+ function skip(){yearCard.style.display='none';$('subtitleLine').style.transform='';
   if(!job)return;if(ac){ac.close().catch(()=>{});ac=null}let cb=job.finish;job=null;
   rear27.rotation.y=0;wink27.forEach(o=>o.visible=false);
   if(sedan.parent!==scene)scene.add(sedan,sky,dust);
@@ -593,9 +754,12 @@ const Bridge26=(()=>{
   cam.position.set(x,y,z);cam.lookAt(u,v,w);
   cam.fov=cam.aspect<1?min(92,fov*1.7):fov;cam.updateProjectionMatrix()
  }
+ function clearGrip(a){
+   if(a.grips){a.grips.forEach(v=>v.visible=false);for(let side of ['Left','Right'])a.b[side+'Hand'].scale.setScalar(1)}
+ }
  function actor(root,k,x,y,z,angle,t,pose){
   let a=actors[k],{p,obj,b,anim}=a;if(p.parent!==root)root.add(p);
-  obj.scale.setScalar(1);p.position.set(x,y,z);p.rotation.set(0,angle,0);obj.position.set(0,0,0);obj.rotation.set(0,0,0);
+  obj.scale.setScalar(1);clearGrip(a);p.position.set(x,y,z);p.rotation.set(0,angle,0,"XYZ");obj.position.set(0,0,0);obj.rotation.set(0,0,0);
   anim.setTime(t+a.offset);Motion20.express(a,performance.now()*.001);
   if(a.shade)a.shade.visible=pose!=='bed';
   if(pose==='bed'){
@@ -694,14 +858,8 @@ function bicycle11(kid,color){
     egg(env,cloth,0,.91,.38,.58,.255,.76);
     box(grey,-1.34,1,-.87,.028,2,.028);box(grey,-1.24,2,-.87,.24,.018,.018);
     box(white,-1.15,1.83,-.87,.13,.31,.06);box(teal,-1.15,1.84,-.833,.105,.076,.01);
-    box(wood,-2.3,1.21,-1.9,1.18,2.42,.12);let frost=painted(g=>{
-      g.fillStyle='#c9d6be';g.fillRect(0,0,480,400);g.filter='blur(18px)';
-      for(let [x,y] of [[106,148],[365,125]]){
-       g.fillStyle='#394340';g.beginPath();g.ellipse(x,y,51,68,0,0,7);g.fill();
-       g.beginPath();g.ellipse(x,y+197,122,161,0,0,7);g.fill()
-      }
-      g.filter='none';g.fillStyle='#f9eed42e';for(let i=0;i<480;i+=6)g.fillRect(i,0,2,400)
-     },480,400);frost.emissiveMap=frost.map;frost.emissive.set(0x82775f);
+    box(wood,-2.3,1.21,-1.9,1.18,2.42,.12);for(let d of [-1,1]){box(dark,-2.3+.453*d,1.8,-1.815,.066,.85,.062);box(dark,-2.3,1.8+.387*d,-1.815,.91,.065,.062);box(steel,-2.3+.426*d,1.8,-1.79,.014,.73,.02)}
+    let frost=painted(frosted,480,400);frost.emissiveMap=frost.map;frost.emissive.set(0x82775f);
      box(frost,-2.3,1.8,-1.82,.85,.72,.02);
     box(brass,-1.87,1,-1.77,.16,.045,.05)
    }else{
@@ -734,6 +892,62 @@ function bicycle11(kid,color){
   return {s,beacon,key,leaf}
  }
  let sets,portrait;
+ const yearCard=document.createElement('div');
+ yearCard.style.cssText='position:fixed;inset:0;background:black;color:#f6e6cb;display:none;place-items:center;font:normal min(26vh,19vw) Georgia;letter-spacing:.08em;font-variant-numeric:tabular-nums;pointer-events:none;z-index:19';
+ document.body.append(yearCard);
+ function frosted(g){
+  let c=document.createElement('canvas');c.width=240;c.height=200;let a=c.getContext('2d'),gr=a.createLinearGradient(0,0,100,200);
+  gr.addColorStop(0,'#f5f5dd');gr.addColorStop(1,'#97b6b8');a.fillStyle=gr;a.fillRect(0,0,240,200);
+  a.fillStyle='#fffeef';a.fillRect(0,11,212,10);
+  for(let j of [0,1]){
+   a.save();a.translate(j?174:60,j?69:84);a.scale(j?-1:1,1);
+   a.fillStyle=j?'#364a53':'#637779';a.beginPath();a.moveTo(-75,156);
+   a.bezierCurveTo(-69,36,-45,57,-13,32);a.lineTo(-15,19);
+   a.bezierCurveTo(-60,-45,22,-59,22,-3);a.lineTo(29,8);a.lineTo(23,11);
+   a.lineTo(18,27);a.lineTo(9,27);a.lineTo(10,37);a.bezierCurveTo(55,54,48,67,60,151);a.fill();
+   if(!j){a.fillStyle='#c7d7d5';a.beginPath();a.moveTo(-70,160);a.lineTo(-48,52);a.lineTo(-12,36);a.lineTo(15,86);a.lineTo(14,39);a.lineTo(43,67);a.lineTo(53,160);a.fill()}
+   a.restore()
+  }
+  let im=a.getImageData(0,0,240,200),src=im.data,tmp=new Uint8ClampedArray(src.length);
+  for(let k=0;k<3;k++)for(let d of [1,240]){
+   for(let y=0;y<200;y++)for(let x=0;x<240;x++)for(let i=0;i<3;i++){
+    let u=y*240+x,p=d===1?x:y,v=0;
+    for(let j=-9;j<=9;j++)v+=src[4*(u+(clamp(p+j,0,d===1?239:199)-p)*d)+i];
+    tmp[4*u+i]=v/19
+   }for(let i=0;i<src.length;i++)if(i%4!==3)src[i]=tmp[i]
+  }
+  a.putImageData(im,0,0);g.drawImage(c,0,0,480,400);let pix=g.getImageData(0,0,480,400);
+  for(let i=0;i<pix.data.length;i+=4){let n=(Math.random()-.5)*26+3*sin(i*.24);for(let j=0;j<3;j++)pix.data[i+j]+=n}
+  g.putImageData(pix,0,0);g.fillStyle='#ffffff1a';g.transform(1,0,-.47,1,0,0);g.fillRect(153,0,63,400);g.fillRect(225,0,8,400)
+ }
+ let locations=[];
+ function notice(j){
+  if(!locations[j]){
+   let s=locations[j]=new T.Scene(),g=group(s),b=(...q)=>shape(g,...q);
+   s.background=new T.Color(0xe5dcc1);s.add(new T.HemisphereLight(0xfff5df,0xc3adb4,1.72));
+   let key=new T.DirectionalLight(j%2?0xffdab0:0xd7edff,2);key.position.set(-4,5,3);s.add(key);
+   b(steel,0,-.08,0,28,.16,20);
+   let hue=[rust,teal,white,navy,brown][j];
+   b(j===0?stone:plaster,0,2,-3,20,5,.2);b(hue,0,.62,-2.84,19,1.24,.14);
+   for(let i=-3;i<5;i++){b(cream,i*1.35,1.58,-2.71,1.26,1.89,.12);b(pane,i*1.35,1.58,-2.62,1.16,1.79,.05);b(steel,i*1.35,1.6,-2.58,.045,1.85,.04)}
+   sign27(g,['YILDIZ SOKAĞI','CUMHURİYET İLKOKULU','ACİL   +   HASTANE','POLİS MERKEZİ','OTOGAR   •   PERON  4'][j],2.46,2.92,-2.42,3.5,.6,['#922c25','#294c72','#a32219','#154276','#28634c'][j]);
+   if(!j){b(red,1.6,2.4,-2,4,.09,1.54).rotation.x=.24;for(let i=0;i<7;i++)b(wood,i*.53,.31,-1,.48,.62,.49)}
+   if(j===1){for(let i=0;i<26;i++)b(teal,i*.19,.62,-.93,.04,1.23,.05);b(teal,2.4,1,-.93,4.99,.06,.05);b(steel,.22,1.64,-1.7,.04,3.28,.04);sign27(g,'☪',.65,2.73,-1.69,.84,.54,'#ae1223')}
+   if(j===2){for(let i of [-1,1]){b(red,1.5+i*.64,1,-2.47,1.26,.11,.09);b(steel,1.5+i*.77,.38,-1.4,.058,.8,.06)}
+    b(white,1.5,.84,-1.4,1.86,.14,.64);b(steel,1.5,.99,-1.09,1.8,.034,.03)}
+   if(j===3){b(brown,1.68,.56,-1.2,3.24,1.12,.79);b(iron,1.68,1.16,-1.2,3.35,.08,.86);b(grey,2.46,1.47,-1.2,.7,.6,.58);sign27(g,'DANIŞMA',1.21,1.38,-.8,1.04,.27,'#132f56')}
+   if(j===4){b(white,2,.98,-1.69,5,1.88,1.28);b(red,2,.59,-1.03,5,.28,.04);for(let i=0;i<6;i++)b(pane,.07+i*.74,1.44,-1,.67,.74,.06);for(let x of [.66,3.7])egg(g,iron,x,.36,-1,.39,.39,.1)}
+   b(wood,-.48,1.46,-.13,1.03,2.95,.21);b(brown,-.48,1.56,-.016,.91,1.33,.045);
+   let poster=sets[2].leaf.clone();poster.rotation.set(PI/2,0,.023*(j-2),'ZXY');poster.position.set(-.48,1.57,.011);poster.scale.setScalar(2.09);s.add(poster);
+   for(let x of [-.78,-.18])egg(g,brass,x,1.96,.032,.015,.015,.012);
+   batch(g)
+  }
+  return locations[j]
+ }
+ function search28(j,p){
+  let s=notice(j);lens(-.39+p*.38,1.68+.12*p,2.18+.31*p,.35,1.73,-.22,49);
+  veil.style.opacity=1-smooth(p*10)*smooth((1-p)*10);renderer.render(s,cam)
+ }
  function build(){
   if(sets)return;city27=roadSet('city');rest27=roadSet('rest');table27=teaSet(rest27);
   sets=[0,1,2].map(set26);
@@ -769,15 +983,9 @@ function bicycle11(kid,color){
   add(6,6,'Doktor','Muzaffer Bey, oğlunuz başına darbe almış. O güne ait bazı anıları eksik.');
   add(6,5,'Muzaffer','Peki geri gelir mi? Yücel’i nerede bıraktığını hatırlar mı?');
   add(6,6,'Doktor','Bunu şimdiden bilemeyiz. Biraz dinlensin.');add(5,5);
-  add(7,7,'Alperen','Taburcu olduğum gün babam beni köye götürdü. Kapının önünde bir sürü ayakkabı vardı.');
-  add(7,6,'Alperen','Bir tek onunkileri göremedim.');add(8,7,'Alperen','Arama ekipleri çekilince İstanbul’a döndük. Babam bu ilanları otogarlara astı.');
-  add(8,6,'Alperen','Telefonumuz değiştiğinde annem hepsini yeniden bastırdı.');
-  add(9,7,'Alperen','Dedem köyde kaldı. Her yaz aynı insanlara aynı soruları sordu.');
-  add(8,6,'Alperen','Liseye başladığım gün okulun karşısındaki kırtasiyede hâlâ bir ilan asılıydı.');
-  add(8,6,'Alperen','Adam, “Kardeşin şimdi kaç yaşında?” diye sordu. İlk defa parmaklarımla saydım.');
-  add(9,7,'Alperen','Sonra işe girdim. İlk maaşımla köye bilet aldım. Otobüs kalkana kadar peronda bekledim.');
-  add(9,5,'Alperen','Binmedim.');
-  add(8,6,'Alperen','Ben büyüdüm. Yücel’in elimizdeki son fotoğrafı hiç değişmedi.');
+  const montageStart=seq.length;
+  for(let words of ['Aramalar durunca İstanbul’a döndük. Babam her sokağa bir ilan astı.','Okul çıkışlarında beklerdik. Belki biri tanır diye.','Annem her pazartesi hastaneleri arardı. Bazen telefonu ben açardım.','Karakoldan her aradıklarında babam ceketini alıp koşardı.','İlk maaşımla köye bilet aldım. Otobüs kalkana kadar peronda bekledim. Binmedim.'])add(7,7,'Alperen',words);
+  add(7,8);
   add(10,6,'Ahsen','Hâlâ uyanık mısın? Sabah yola çıkacaksınız.',[['Dedemin durumunu sor','Dedem şimdi nasıl?','Bugün daha iyiydi. Bana seni sordu.'],['Sen de gelecek misin?','Sen gelmeyecek misin bizimle?','Bu kez sen git. Ben hastaneyi arayıp sana haber veririm.']]);add(11,4,'Alperen','');add(10,5,'Ahsen','');
   add(11,6,'Alperen','Sen köyden döneli iki gün oldu anne. Dedem niye beni kendi aramadı?');
   add(10,6,'Ahsen','Hastaneye yatmadan önce beni aradı. “Salih’le konuştum, bunu Alperen görsün” dedi.');
@@ -841,6 +1049,13 @@ function bicycle11(kid,color){
    if(r.shot>=15&&!waiting)tripTime+=min(dt,max(0,r.d-u+dt));
    if(u>=r.d&&!waiting){if(r.opts)choices(r);else{advance();return}}
    let n=r.shot,h=elapsed,p=min(1,u/r.d);
+   if(n===7&&i>=montageStart&&i<=montageStart+5){
+    $('place').style.opacity=0;
+    if(i<montageStart+5)return search28(i-montageStart,p);
+    veil.style.opacity=1;yearCard.style.display='grid';yearCard.style.opacity=smooth(u/.65)*smooth((8-u)/.66);
+    yearCard.textContent=1989+clamp(Math.floor((u-.75)/.34),0,17);return
+   }
+   if(yearCard.style.display==='grid'){yearCard.style.display='none';fadeIn()}
    if(n>=15&&n<=21)return trip27(n,tripTime,dt,r);
    let {s,beacon}=sets[previous];
    let act=(k,...q)=>actor(s,k,...q);
@@ -854,7 +1069,7 @@ function bicycle11(kid,color){
     if(n===23)lens(.06,1.12,-.38,-.8,1.47,.16,47);
     if(n===4)lens(-.12,1.05,-.21,.76,1.44,-.34,48);
     if(n===5)lens(-.8,1.57,.36,0,.98,-.42,37);
-    if(n===6)lens(.16-.28*p,1.24,-.08,-2.3,1.68,-1.8,30-p*3);
+    if(n===6)lens(-1.16-.17*p,1.38,.14,-2.3,1.74,-1.81,32);
     if(h<5)veil.style.opacity=clamp(1-h*.38+.52*max(0,sin(h*4)),0,1)
    }else{
     act('a',-.56,0,-.86,.42,h);act('m',1.44,0,-.22,-1.74,h);
@@ -894,7 +1109,8 @@ function bicycle11(kid,color){
    path.push(V(x+(depotTrip?-1.62:1.62),0,z+.13));
    for(let j=1;j<path.length;j++)length+=path[j].distanceTo(path[j-1])
   }
-  let walking=length/1.45;
+  let walking=depotTrip&&from.z>25?41:length/1.45;
+  if(depotTrip){torch.intensity=0;lit=false;$('flash').classList.remove('active');}
   const finish=()=>{
    if(depotTrip){switchZone(1);friend9.position.set(1.15,0,-1.4);friend9.rotation.y=-.3;passenger.visible=false;
     user.set(-2.45,0,4.35);yaw=.16;recordStage(6);begin();toast('Sanayi sitesi  ·  Eski kantar')}
@@ -903,12 +1119,13 @@ function bicycle11(kid,color){
   start((t,dt)=>{
    if(!loaded){job.time=0;return}
    let time=t-walking;
-   if(depotTrip&&time>5){
+   if(depotTrip&&time>=5){
     let h=time-5;
     if(h<40)return photoDrive(h,dt);
     return industry27(h-40,dt)
    }else if(entering){
     if(time<0){
+     if(depotTrip&&walking===41)return trail28(true,t,from);
      let dist=t*1.45;
      for(let i=1;i<path.length;i++){
       let a=path[i-1],b=path[i],l=a.distanceTo(b);if(dist>l){dist-=l;continue}
@@ -916,13 +1133,21 @@ function bicycle11(kid,color){
      }
      lens(x-4.36,2.29,z+4.7,x-.85,1,z,57)
     }else{
-     if(depotTrip)doors(time,false);else{
+     if(depotTrip){if(time>2.68)highway.visible=true;if(time<2.7)doors(time,false)}else{
       door27(scene,'a',1,time,false);passenger.visible=false;
       if(time>=2.64){actors.a.p.removeFromParent();passenger.visible=true}
      }
      lens(x+(depotTrip?-4.36:4.36),2.29,z+4.7,x,1,z,57);
      if(time>2.7){
-      let h=time-2.7;sedan.position.z=z+.79*h*h;wheels.forEach(w=>w.rotation.x-=dt*5*h);
+      let h=time-2.7;
+      if(depotTrip){
+       let q=h/2.3,angle=PI*(1-q*q);
+       steer27(1.9-2.21*(1+cos(angle)),12+2.21*sin(angle),angle,6.04*q,dt);
+       if(q<.68)lens(-3.61,2.27,8.67,sedan.position.x,1,sedan.position.z,59);
+       else localLens([.389,1.235,-.191],[.04,1.21,-4],70);
+       sky.position.copy(cam.position);GocukCast.render(cam);return
+      }
+      sedan.position.z=z+.79*h*h;wheels.forEach(w=>w.rotation.x-=dt*5*h);
       lens(x+(depotTrip?-4.36:4.36),2.29,z+4.7,x,1,sedan.position.z,57);
       veil.style.opacity=smooth((h-1.25)/.93);
       if(!depotTrip&&h>2.24)return skip()
@@ -956,5 +1181,5 @@ function bicycle11(kid,color){
    if(h>2.32&&!job['clunk'+out]){job['clunk'+out]=true;sound(109,.21,.15,37);sound(870,.15,.12,0,true);if(!out)sound(38,3,.078,83)}
   }
  }
- return {get active(){return !!job},setup27,open,tick,key,skip,fadeIn,transfer,depart:k=>ride(k?'kantar':'leave'),exit:v=>ride(v?'valley':'home')}
+ return {graze28,wake28,toArch28,reset28(n){awake28=n===5||n===1?0:1;point28=0},get active(){return !!job},setup27,open,tick,key,skip,fadeIn,transfer,depart:k=>ride(k?'kantar':'leave'),exit:v=>ride(v?'valley':'home')}
 })();
